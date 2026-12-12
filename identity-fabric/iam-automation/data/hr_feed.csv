@@ -1,0 +1,8 @@
+uid,first_name,last_name,mail,department,tenant,status
+alice.martin,Alice,Martin,alice.martin@fabric.local,Finance,fabric,active
+bob.durand,Bob,Durand,bob.durand@fabric.local,IT,fabric,active
+carol.benali,Carol,Benali,carol.benali@fabric.local,Security,fabric,active
+eve.rossi,Eve,Rossi,eve.rossi@fabric.local,IT,fabric,active
+frank.zahra,Frank,Zahra,frank.zahra@fabric.local,HR,fabric,active
+grace.lopez,Grace,Lopez,grace.lopez@fabric.local,Finance,fabric,active
+hugo.moreau,Hugo,Moreau,hugo.moreau@fabric.local,IT,fabric,active

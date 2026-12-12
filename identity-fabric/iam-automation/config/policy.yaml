@@ -1,0 +1,56 @@
+# ============================================================================
+#  Politique IAM (source de vérité des détecteurs, de la remédiation et du cycle de vie)
+# ============================================================================
+
+privileged_roles: [it-admin, iam-admin]
+
+# Baseline approuvée : qui a le droit de détenir chaque rôle privilégié.
+# Toute autre détention = ESCALADE DE PRIVILÈGES (finding critique + révocation auto).
+baseline:
+  it-admin: [bob.durand]
+  iam-admin: [carol.benali, breakglass]
+
+# Comptes exclus de toute remédiation automatique (alerte seulement)
+break_glass_users: [breakglass]
+
+# Ségrégation des tâches : paires de rôles incompatibles
+sod_conflicts:
+  - [finance-user, it-admin]
+  - [finance-user, iam-admin]
+
+dormant:
+  days: 90                # aucun login depuis N jours  -> finding + suspension
+  delete_after_days: 365  # (information) suppression après rétention
+  exempt_prefixes: ["service-account-"]
+
+bruteforce:
+  threshold: 10           # échecs depuis une même IP
+  window_minutes: 10
+  spray_distinct_users: 5 # >= N comptes ciblés par la même IP => password spraying
+
+mfa:
+  required_for_privileged: true
+
+lifecycle:
+  retention_days: 30      # durée entre suspension (départ) et suppression définitive
+  # Birthright : département -> groupes LDAP (= rôles Keycloak)
+  birthright:
+    Finance:  [employees, finance-user]
+    IT:       [employees, it-ops]
+    Security: [employees]
+    HR:       [employees]
+    default:  [employees]
+  # Groupes retirés à la suspension "départ" (accès conservé : employees)
+  keep_on_leave: [employees]
+
+remediation:
+  # Actions automatiques autorisées par type de finding
+  auto:
+    DORMANT_ACCOUNT: suspend_account
+    PRIVILEGE_ESCALATION: revoke_role
+    MFA_MISSING_PRIVILEGED: enforce_totp
+    LEAVER_STILL_ACTIVE: disable_and_logout
+    ORPHAN_ACCOUNT: disable_and_logout
+    SOD_VIOLATION: notify_only
+    BRUTE_FORCE: notify_only
+    PASSWORD_SPRAY: notify_only

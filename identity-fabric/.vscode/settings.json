@@ -1,0 +1,8 @@
+{
+  "python.testing.pytestEnabled": true,
+  "python.testing.pytestArgs": ["iam-automation/tests"],
+  "files.eol": "\n",
+  "files.associations": { "*.ldif": "plaintext" },
+  "markdown.preview.breaks": true,
+  "python.terminal.useEnvFile": true
+}

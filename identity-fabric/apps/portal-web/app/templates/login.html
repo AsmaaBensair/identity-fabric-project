@@ -1,0 +1,27 @@
+{% extends "base_public.html" %}
+{% block title %}Connexion · Fabric Portal{% endblock %}
+{% block body %}
+<div class="public">
+  <section class="hero">
+    <div class="logo"><svg class="icon"><use href="#i-shield"/></svg></div>
+    <h1>Fabric Portal</h1>
+    <p>Le portail unique des employés de Fabric et des entreprises partenaires, protégé par l'Identity Fabric.</p>
+    <ul>
+      <li><svg class="icon"><use href="#i-key"/></svg><span>Une seule connexion (SSO) pour toutes les applications.</span></li>
+      <li><svg class="icon"><use href="#i-flow"/></svg><span>Les partenaires se connectent avec leur propre compte, via OIDC ou SAML 2.0.</span></li>
+      <li><svg class="icon"><use href="#i-shield"/></svg><span>Droits attribués par rôle, isolés par entreprise et tracés dans un journal d'audit.</span></li>
+    </ul>
+  </section>
+  <section class="signin"><div class="card">
+    {% include "_flash.html" %}
+    <h2>Connexion</h2>
+    <p class="muted lead">Choisissez comment vous identifier.</p>
+    <a class="btn block" href="{{ url_for('web.login') }}"><svg class="icon"><use href="#i-user"/></svg>Employé Fabric</a>
+    <div class="sep">Entreprises partenaires</div>
+    <div class="stack">
+      {% for alias, label in idps.items() %}<a class="btn ghost block" href="{{ url_for('web.login', idp=alias) }}">{{ label }}</a>{% endfor %}
+    </div>
+    <p class="muted fine">Votre mot de passe n'est saisi que chez votre fournisseur d'identité. Fabric ne le reçoit jamais pour les comptes partenaires.</p>
+  </div></section>
+</div>
+{% endblock %}

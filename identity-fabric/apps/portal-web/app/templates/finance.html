@@ -1,0 +1,11 @@
+{% extends "base_app.html" %}
+{% block title %}Factures · Fabric Portal{% endblock %}
+{% block heading %}Factures{% endblock %}
+{% block content %}
+{% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+<div class="card"><h2>Factures clients (rôle finance-user)</h2><table><thead><tr><th>Référence</th><th>Client</th><th>Montant</th><th>Statut</th></tr></thead><tbody>
+  {% for i in data['items'] %}<tr><td><code>{{ i.reference }}</code></td><td>{{ i.customer }}</td><td>{{ i.amount|money }} {{ i.currency }}</td>
+    <td><span class="chip {{ 'ok' if i.status=='paid' else ('warn' if i.status=='pending' else 'red') }}">{{ i.status }}</span></td></tr>
+  {% else %}<tr><td colspan="4" class="empty">Aucune facture.</td></tr>{% endfor %}</tbody>
+  <tfoot><tr><td colspan="2"><b>Total</b></td><td colspan="2"><b>{{ data.total|money }} EUR</b></td></tr></tfoot></table></div>
+{% endblock %}

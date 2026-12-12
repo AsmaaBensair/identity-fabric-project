@@ -1,0 +1,17 @@
+{% extends "base_app.html" %}
+{% block title %}Projets · Fabric Portal{% endblock %}
+{% block heading %}Projets{% endblock %}
+{% block content %}
+{% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+<p class="muted mt0">Périmètre appliqué par l'API : <span class="chip red">{{ data.scope }}</span>
+  {% if data.scope == 'all-tenants' %}vous voyez tous les tenants (manager ou administrateur interne).{% else %}vous ne voyez que les projets de votre entreprise.{% endif %}</p>
+{% if can_create %}<div class="card mb18"><h2>Nouveau projet</h2>
+  <form method="post" class="formrow"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Nom<input name="name" required minlength="3" maxlength="80" placeholder="Intitulé du projet"></label>
+    <label>Statut<select name="status"><option value="planned">planned</option><option value="active">active</option><option value="done">done</option></select></label>
+    <button type="submit">Créer dans « {{ user.tenant }} »</button></form></div>{% endif %}
+<div class="card"><h2>Liste</h2><table><thead><tr><th>Projet</th><th>Tenant</th><th>Statut</th><th>Responsable</th><th>Créé le</th></tr></thead><tbody>
+  {% for p in data['items'] %}<tr><td><b>{{ p.name }}</b></td><td><span class="chip">{{ p.tenant }}</span></td>
+    <td><span class="chip {{ 'ok' if p.status=='active' else ('warn' if p.status=='planned' else '') }}">{{ p.status }}</span></td><td>{{ p.owner }}</td><td>{{ p.created_at|dt }}</td></tr>
+  {% else %}<tr><td colspan="5" class="empty">Aucun projet.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

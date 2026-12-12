@@ -1,0 +1,888 @@
+{
+  "realm": "workforce",
+  "displayName": "Workforce IAM - Identity Fabric Hub",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": true,
+  "failureFactor": 5,
+  "maxFailureWaitSeconds": 900,
+  "waitIncrementSeconds": 60,
+  "permanentLockout": false,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "passwordPolicy": "length(10) and digits(1) and notUsername",
+  "eventsEnabled": true,
+  "eventsListeners": [
+    "jboss-logging"
+  ],
+  "eventsExpiration": 31536000,
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": true,
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA1",
+  "otpPolicyDigits": 6,
+  "otpPolicyPeriod": 30,
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "providerId": "declarative-user-profile",
+        "subType": "",
+        "subComponents": {},
+        "config": {
+          "kc.user.profile.config": [
+            "{\"attributes\": [{\"name\": \"username\", \"validations\": {\"length\": {\"min\": 3, \"max\": 255}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false}, {\"name\": \"email\", \"validations\": {\"email\": {}, \"length\": {\"max\": 255}}, \"required\": {\"roles\": [\"user\"]}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false}, {\"name\": \"firstName\", \"validations\": {\"length\": {\"max\": 255}}, \"required\": {\"roles\": [\"user\"]}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false}, {\"name\": \"lastName\", \"validations\": {\"length\": {\"max\": 255}}, \"required\": {\"roles\": [\"user\"]}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\", \"user\"]}, \"multivalued\": false}, {\"name\": \"department\", \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}, \"multivalued\": false}, {\"name\": \"tenant\", \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}, \"multivalued\": false}, {\"name\": \"employeeType\", \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}, \"multivalued\": false}], \"unmanagedAttributePolicy\": \"ENABLED\"}"
+          ]
+        }
+      }
+    ],
+    "org.keycloak.storage.UserStorageProvider": [
+      {
+        "name": "openldap-fabric",
+        "providerId": "ldap",
+        "subComponents": {
+          "org.keycloak.storage.ldap.mappers.LDAPStorageMapper": [
+            {
+              "name": "username",
+              "providerId": "user-attribute-ldap-mapper",
+              "subComponents": {},
+              "config": {
+                "ldap.attribute": [
+                  "uid"
+                ],
+                "user.model.attribute": [
+                  "username"
+                ],
+                "is.mandatory.in.ldap": [
+                  "true"
+                ],
+                "read.only": [
+                  "true"
+                ],
+                "always.read.value.from.ldap": [
+                  "true"
+                ],
+                "is.binary.attribute": [
+                  "false"
+                ]
+              }
+            },
+            {
+              "name": "email",
+              "providerId": "user-attribute-ldap-mapper",
+              "subComponents": {},
+              "config": {
+                "ldap.attribute": [
+                  "mail"
+                ],
+                "user.model.attribute": [
+                  "email"
+                ],
+                "is.mandatory.in.ldap": [
+                  "false"
+                ],
+                "read.only": [
+                  "true"
+                ],
+                "always.read.value.from.ldap": [
+                  "true"
+                ],
+                "is.binary.attribute": [
+                  "false"
+                ]
+              }
+            },
+            {
+              "name": "first name",
+              "providerId": "user-attribute-ldap-mapper",
+              "subComponents": {},
+              "config": {
+                "ldap.attribute": [
+                  "givenName"
+                ],
+                "user.model.attribute": [
+                  "firstName"
+                ],
+                "is.mandatory.in.ldap": [
+                  "false"
+                ],
+                "read.only": [
+                  "true"
+                ],
+                "always.read.value.from.ldap": [
+                  "true"
+                ],
+                "is.binary.attribute": [
+                  "false"
+                ]
+              }
+            },
+            {
+              "name": "last name",
+              "providerId": "user-attribute-ldap-mapper",
+              "subComponents": {},
+              "config": {
+                "ldap.attribute": [
+                  "sn"
+                ],
+                "user.model.attribute": [
+                  "lastName"
+                ],
+                "is.mandatory.in.ldap": [
+                  "true"
+                ],
+                "read.only": [
+                  "true"
+                ],
+                "always.read.value.from.ldap": [
+                  "true"
+                ],
+                "is.binary.attribute": [
+                  "false"
+                ]
+              }
+            },
+            {
+              "name": "department",
+              "providerId": "user-attribute-ldap-mapper",
+              "subComponents": {},
+              "config": {
+                "ldap.attribute": [
+                  "departmentNumber"
+                ],
+                "user.model.attribute": [
+                  "department"
+                ],
+                "is.mandatory.in.ldap": [
+                  "false"
+                ],
+                "read.only": [
+                  "true"
+                ],
+                "always.read.value.from.ldap": [
+                  "true"
+                ],
+                "is.binary.attribute": [
+                  "false"
+                ]
+              }
+            },
+            {
+              "name": "tenant",
+              "providerId": "user-attribute-ldap-mapper",
+              "subComponents": {},
+              "config": {
+                "ldap.attribute": [
+                  "businessCategory"
+                ],
+                "user.model.attribute": [
+                  "tenant"
+                ],
+                "is.mandatory.in.ldap": [
+                  "false"
+                ],
+                "read.only": [
+                  "true"
+                ],
+                "always.read.value.from.ldap": [
+                  "true"
+                ],
+                "is.binary.attribute": [
+                  "false"
+                ]
+              }
+            },
+            {
+              "name": "employeeType",
+              "providerId": "user-attribute-ldap-mapper",
+              "subComponents": {},
+              "config": {
+                "ldap.attribute": [
+                  "employeeType"
+                ],
+                "user.model.attribute": [
+                  "employeeType"
+                ],
+                "is.mandatory.in.ldap": [
+                  "false"
+                ],
+                "read.only": [
+                  "true"
+                ],
+                "always.read.value.from.ldap": [
+                  "true"
+                ],
+                "is.binary.attribute": [
+                  "false"
+                ]
+              }
+            },
+            {
+              "name": "ldap-groups-to-roles",
+              "providerId": "role-ldap-mapper",
+              "subComponents": {},
+              "config": {
+                "roles.dn": [
+                  "ou=groups,dc=fabric,dc=local"
+                ],
+                "role.name.ldap.attribute": [
+                  "cn"
+                ],
+                "role.object.classes": [
+                  "groupOfNames"
+                ],
+                "membership.ldap.attribute": [
+                  "member"
+                ],
+                "membership.attribute.type": [
+                  "DN"
+                ],
+                "membership.user.ldap.attribute": [
+                  "uid"
+                ],
+                "roles.ldap.filter": [
+                  ""
+                ],
+                "mode": [
+                  "READ_ONLY"
+                ],
+                "user.roles.retrieve.strategy": [
+                  "LOAD_ROLES_BY_MEMBER_ATTRIBUTE"
+                ],
+                "memberof.ldap.attribute": [
+                  "memberOf"
+                ],
+                "use.realm.roles.mapping": [
+                  "true"
+                ],
+                "client.id": [
+                  ""
+                ]
+              }
+            }
+          ]
+        },
+        "config": {
+          "enabled": [
+            "true"
+          ],
+          "priority": [
+            "0"
+          ],
+          "editMode": [
+            "UNSYNCED"
+          ],
+          "vendor": [
+            "other"
+          ],
+          "usernameLDAPAttribute": [
+            "uid"
+          ],
+          "rdnLDAPAttribute": [
+            "uid"
+          ],
+          "uuidLDAPAttribute": [
+            "entryUUID"
+          ],
+          "userObjectClasses": [
+            "inetOrgPerson, organizationalPerson"
+          ],
+          "connectionUrl": [
+            "ldap://openldap:389"
+          ],
+          "usersDn": [
+            "ou=people,dc=fabric,dc=local"
+          ],
+          "authType": [
+            "simple"
+          ],
+          "bindDn": [
+            "cn=admin,dc=fabric,dc=local"
+          ],
+          "bindCredential": [
+            "${LDAP_ADMIN_PASSWORD}"
+          ],
+          "searchScope": [
+            "1"
+          ],
+          "importEnabled": [
+            "true"
+          ],
+          "syncRegistrations": [
+            "false"
+          ],
+          "fullSyncPeriod": [
+            "-1"
+          ],
+          "changedSyncPeriod": [
+            "-1"
+          ],
+          "pagination": [
+            "true"
+          ],
+          "batchSizeForSync": [
+            "1000"
+          ],
+          "cachePolicy": [
+            "DEFAULT"
+          ],
+          "trustEmail": [
+            "true"
+          ],
+          "validatePasswordPolicy": [
+            "false"
+          ],
+          "useTruststoreSpi": [
+            "ldapsOnly"
+          ],
+          "connectionPooling": [
+            "true"
+          ]
+        }
+      }
+    ]
+  },
+  "roles": {
+    "realm": [
+      {
+        "name": "employees",
+        "description": "Birthright - tous les employés"
+      },
+      {
+        "name": "managers"
+      },
+      {
+        "name": "finance-user",
+        "description": "Accès applications financières"
+      },
+      {
+        "name": "it-ops",
+        "description": "Exploitation IT (non privilégié)"
+      },
+      {
+        "name": "it-admin",
+        "description": "PRIVILÉGIÉ - administration IT"
+      },
+      {
+        "name": "iam-admin",
+        "description": "PRIVILÉGIÉ - administration IAM"
+      },
+      {
+        "name": "tenant-admin",
+        "description": "Administrateur délégué d'un tenant fédéré"
+      },
+      {
+        "name": "tenant-user",
+        "description": "Utilisateur d'un tenant fédéré"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "iam-automation",
+      "name": "IAM Automation (compte de service moindre privilège)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${IAM_AUTOMATION_SECRET}",
+      "clientAuthenticatorType": "client-secret",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": true
+    },
+    {
+      "clientId": "portal-web",
+      "name": "Fabric Portal (web, OIDC + PKCE)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "description": "Portail employés et partenaires (application réelle : apps/portal-web, port 3000)",
+      "rootUrl": "http://localhost:3000",
+      "baseUrl": "/",
+      "adminUrl": "http://localhost:3000",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:3000/*"
+      ],
+      "webOrigins": [
+        "http://localhost:3000"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:3000/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "claim.name": "roles",
+            "multivalued": "true",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "department",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "user.attribute": "department",
+            "claim.name": "department",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "tenant",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "user.attribute": "tenant",
+            "claim.name": "tenant",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "account_status",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "user.attribute": "employeeType",
+            "claim.name": "account_status",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "audience-portal-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "portal-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "demo-cli",
+      "name": "Client de DÉMO (direct grant) - génération d'échecs de login",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true
+    },
+    {
+      "clientId": "portal-api",
+      "name": "Fabric Portal API (bearer-only)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "description": "API métier réelle (apps/portal-api, port 8100) : valide les jetons, ne gère aucun login",
+      "rootUrl": "http://localhost:8100",
+      "baseUrl": "/",
+      "bearerOnly": true
+    },
+    {
+      "clientId": "urn:fabric:sp:hr-app",
+      "name": "HR App (SAML 2.0 SP)",
+      "enabled": true,
+      "protocol": "saml",
+      "redirectUris": [
+        "http://localhost:9090/*"
+      ],
+      "baseUrl": "http://localhost:9090/",
+      "attributes": {
+        "saml.authnstatement": "true",
+        "saml.server.signature": "true",
+        "saml.signature.algorithm": "RSA_SHA256",
+        "saml.client.signature": "false",
+        "saml_name_id_format": "username",
+        "saml.force.post.binding": "true",
+        "saml_assertion_consumer_url_post": "http://localhost:9090/saml/acs"
+      },
+      "protocolMappers": [
+        {
+          "name": "role list",
+          "protocol": "saml",
+          "protocolMapper": "saml-role-list-mapper",
+          "config": {
+            "single": "true",
+            "attribute.nameformat": "Basic",
+            "attribute.name": "Role"
+          }
+        },
+        {
+          "name": "email",
+          "protocol": "saml",
+          "protocolMapper": "saml-user-property-mapper",
+          "config": {
+            "user.attribute": "email",
+            "attribute.name": "email",
+            "attribute.nameformat": "Basic",
+            "friendly.name": "email"
+          }
+        },
+        {
+          "name": "firstName",
+          "protocol": "saml",
+          "protocolMapper": "saml-user-property-mapper",
+          "config": {
+            "user.attribute": "firstName",
+            "attribute.name": "firstName",
+            "attribute.nameformat": "Basic"
+          }
+        },
+        {
+          "name": "lastName",
+          "protocol": "saml",
+          "protocolMapper": "saml-user-property-mapper",
+          "config": {
+            "user.attribute": "lastName",
+            "attribute.name": "lastName",
+            "attribute.nameformat": "Basic"
+          }
+        },
+        {
+          "name": "department",
+          "protocol": "saml",
+          "protocolMapper": "saml-user-attribute-mapper",
+          "config": {
+            "user.attribute": "department",
+            "attribute.name": "department",
+            "attribute.nameformat": "Basic",
+            "friendly.name": "department"
+          }
+        },
+        {
+          "name": "tenant",
+          "protocol": "saml",
+          "protocolMapper": "saml-user-attribute-mapper",
+          "config": {
+            "user.attribute": "tenant",
+            "attribute.name": "tenant",
+            "attribute.nameformat": "Basic",
+            "friendly.name": "tenant"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-iam-automation",
+      "enabled": true,
+      "serviceAccountClientId": "iam-automation",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "query-users",
+          "query-groups",
+          "view-events",
+          "manage-events",
+          "view-realm",
+          "view-clients"
+        ]
+      }
+    },
+    {
+      "username": "breakglass",
+      "enabled": true,
+      "email": "breakglass@fabric.local",
+      "emailVerified": true,
+      "firstName": "Break",
+      "lastName": "Glass",
+      "createdTimestamp": 1762548894333,
+      "attributes": {
+        "department": [
+          "Security"
+        ],
+        "tenant": [
+          "fabric"
+        ],
+        "employeeType": [
+          "break-glass"
+        ]
+      },
+      "realmRoles": [
+        "iam-admin"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "legacy.contractor",
+      "enabled": true,
+      "email": "legacy.contractor@fabric.local",
+      "emailVerified": true,
+      "firstName": "Legacy",
+      "lastName": "Contractor",
+      "createdTimestamp": 1778100894333,
+      "attributes": {
+        "department": [
+          "IT"
+        ],
+        "tenant": [
+          "fabric"
+        ],
+        "employeeType": [
+          "active"
+        ]
+      },
+      "realmRoles": [
+        "employees",
+        "it-ops"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "old.intern",
+      "enabled": true,
+      "email": "old.intern@fabric.local",
+      "emailVerified": true,
+      "firstName": "Old",
+      "lastName": "Intern",
+      "createdTimestamp": 1783284894333,
+      "attributes": {
+        "department": [
+          "HR"
+        ],
+        "tenant": [
+          "fabric"
+        ],
+        "employeeType": [
+          "active"
+        ]
+      },
+      "realmRoles": [
+        "employees"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_PASSWORD}",
+          "temporary": false
+        }
+      ]
+    }
+  ],
+  "identityProviders": [
+    {
+      "alias": "acme-oidc",
+      "displayName": "ACME Corp (OIDC)",
+      "providerId": "oidc",
+      "enabled": true,
+      "trustEmail": true,
+      "storeToken": false,
+      "addReadTokenRoleOnCreate": false,
+      "firstBrokerLoginFlowAlias": "first broker login",
+      "linkOnly": false,
+      "config": {
+        "clientId": "fabric-hub",
+        "clientSecret": "${HUB_BROKER_SECRET}",
+        "clientAuthMethod": "client_secret_post",
+        "authorizationUrl": "http://localhost:8080/realms/tenant-acme/protocol/openid-connect/auth",
+        "tokenUrl": "http://localhost:8080/realms/tenant-acme/protocol/openid-connect/token",
+        "userInfoUrl": "http://localhost:8080/realms/tenant-acme/protocol/openid-connect/userinfo",
+        "jwksUrl": "http://localhost:8080/realms/tenant-acme/protocol/openid-connect/certs",
+        "issuer": "http://localhost:8080/realms/tenant-acme",
+        "useJwksUrl": "true",
+        "validateSignature": "true",
+        "defaultScope": "openid profile email",
+        "syncMode": "FORCE",
+        "pkceEnabled": "false",
+        "backchannelSupported": "false"
+      }
+    },
+    {
+      "alias": "globex-saml",
+      "displayName": "Globex Inc (SAML 2.0)",
+      "providerId": "saml",
+      "enabled": true,
+      "trustEmail": true,
+      "storeToken": false,
+      "firstBrokerLoginFlowAlias": "first broker login",
+      "linkOnly": false,
+      "config": {
+        "entityId": "http://localhost:8080/realms/workforce",
+        "singleSignOnServiceUrl": "http://localhost:8080/realms/tenant-globex/protocol/saml",
+        "singleLogoutServiceUrl": "http://localhost:8080/realms/tenant-globex/protocol/saml",
+        "nameIDPolicyFormat": "urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified",
+        "principalType": "SUBJECT",
+        "postBindingResponse": "true",
+        "postBindingAuthnRequest": "true",
+        "postBindingLogout": "true",
+        "wantAuthnRequestsSigned": "false",
+        "wantAssertionsSigned": "false",
+        "validateSignature": "false",
+        "allowCreate": "true",
+        "syncMode": "FORCE"
+      }
+    }
+  ],
+  "identityProviderMappers": [
+    {
+      "name": "acme-tenant",
+      "identityProviderAlias": "acme-oidc",
+      "identityProviderMapper": "hardcoded-attribute-idp-mapper",
+      "config": {
+        "syncMode": "FORCE",
+        "attribute": "tenant",
+        "attribute.value": "acme"
+      }
+    },
+    {
+      "name": "acme-department",
+      "identityProviderAlias": "acme-oidc",
+      "identityProviderMapper": "oidc-user-attribute-idp-mapper",
+      "config": {
+        "syncMode": "FORCE",
+        "claim": "department",
+        "user.attribute": "department"
+      }
+    },
+    {
+      "name": "acme-admin->tenant-admin",
+      "identityProviderAlias": "acme-oidc",
+      "identityProviderMapper": "oidc-role-idp-mapper",
+      "config": {
+        "syncMode": "FORCE",
+        "claim": "roles",
+        "claim.value": "acme-admin",
+        "role": "tenant-admin"
+      }
+    },
+    {
+      "name": "acme-user->tenant-user",
+      "identityProviderAlias": "acme-oidc",
+      "identityProviderMapper": "oidc-role-idp-mapper",
+      "config": {
+        "syncMode": "FORCE",
+        "claim": "roles",
+        "claim.value": "acme-user",
+        "role": "tenant-user"
+      }
+    },
+    {
+      "name": "acme-default-tenant-user",
+      "identityProviderAlias": "acme-oidc",
+      "identityProviderMapper": "oidc-hardcoded-role-idp-mapper",
+      "config": {
+        "syncMode": "FORCE",
+        "role": "tenant-user"
+      }
+    },
+    {
+      "name": "globex-tenant",
+      "identityProviderAlias": "globex-saml",
+      "identityProviderMapper": "hardcoded-attribute-idp-mapper",
+      "config": {
+        "syncMode": "FORCE",
+        "attribute": "tenant",
+        "attribute.value": "globex"
+      }
+    },
+    {
+      "name": "globex-department",
+      "identityProviderAlias": "globex-saml",
+      "identityProviderMapper": "saml-user-attribute-idp-mapper",
+      "config": {
+        "syncMode": "FORCE",
+        "attribute.name": "department",
+        "user.attribute": "department"
+      }
+    },
+    {
+      "name": "globex-email",
+      "identityProviderAlias": "globex-saml",
+      "identityProviderMapper": "saml-user-attribute-idp-mapper",
+      "config": {
+        "syncMode": "FORCE",
+        "attribute.name": "email",
+        "user.attribute": "email"
+      }
+    },
+    {
+      "name": "globex-first-name",
+      "identityProviderAlias": "globex-saml",
+      "identityProviderMapper": "saml-user-attribute-idp-mapper",
+      "config": {
+        "syncMode": "FORCE",
+        "attribute.name": "firstName",
+        "user.attribute": "firstName"
+      }
+    },
+    {
+      "name": "globex-last-name",
+      "identityProviderAlias": "globex-saml",
+      "identityProviderMapper": "saml-user-attribute-idp-mapper",
+      "config": {
+        "syncMode": "FORCE",
+        "attribute.name": "lastName",
+        "user.attribute": "lastName"
+      }
+    },
+    {
+      "name": "globex-default-tenant-user",
+      "identityProviderAlias": "globex-saml",
+      "identityProviderMapper": "oidc-hardcoded-role-idp-mapper",
+      "config": {
+        "syncMode": "FORCE",
+        "role": "tenant-user"
+      }
+    },
+    {
+      "name": "globex-admin->tenant-admin",
+      "identityProviderAlias": "globex-saml",
+      "identityProviderMapper": "saml-role-idp-mapper",
+      "config": {
+        "syncMode": "FORCE",
+        "attribute.name": "Role",
+        "attribute.value": "globex-admin",
+        "role": "tenant-admin"
+      }
+    },
+    {
+      "name": "globex-user->tenant-user",
+      "identityProviderAlias": "globex-saml",
+      "identityProviderMapper": "saml-role-idp-mapper",
+      "config": {
+        "syncMode": "FORCE",
+        "attribute.name": "Role",
+        "attribute.value": "globex-user",
+        "role": "tenant-user"
+      }
+    }
+  ]
+}

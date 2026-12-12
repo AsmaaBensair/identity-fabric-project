@@ -1,0 +1,91 @@
+<!-- Règles Wazuh IAM (Keycloak JSON log).  IDs 100100-100199 réservés à l'Identity Fabric -->
+<group name="keycloak,iam,">
+
+  <rule id="100100" level="3">
+    <decoded_as>json</decoded_as>
+    <field name="loggerName">org.keycloak.events</field>
+    <description>Keycloak: événement IAM</description>
+  </rule>
+
+  <!-- Authentification -->
+  <rule id="100101" level="5">
+    <if_sid>100100</if_sid>
+    <field name="message">type=LOGIN_ERROR</field>
+    <description>Keycloak: échec d'authentification</description>
+    <group>authentication_failed,</group>
+  </rule>
+
+  <rule id="100102" level="10" frequency="8" timeframe="120">
+    <if_matched_sid>100101</if_matched_sid>
+    <description>Keycloak: rafale d'échecs d'authentification (brute force / password spraying probable)</description>
+    <mitre><id>T1110</id></mitre>
+    <group>authentication_failures,</group>
+  </rule>
+
+  <rule id="100103" level="9">
+    <if_sid>100100</if_sid>
+    <field name="message">USER_DISABLED_BY_PERMANENT_LOCKOUT|USER_DISABLED_BY_TEMPORARY_LOCKOUT</field>
+    <description>Keycloak: compte verrouillé par la protection brute-force</description>
+  </rule>
+
+  <!-- Privilèges / MFA / comptes -->
+  <rule id="100110" level="10">
+    <if_sid>100100</if_sid>
+    <field name="message">operationType=CREATE</field>
+    <field name="message">resourceType=REALM_ROLE_MAPPING</field>
+    <description>Keycloak: attribution de rôle realm (escalade de privilèges possible)</description>
+    <mitre><id>T1098</id></mitre>
+    <group>privilege_escalation,</group>
+  </rule>
+
+  <rule id="100111" level="10">
+    <if_sid>100100</if_sid>
+    <field name="message">operationType=CREATE</field>
+    <field name="message">resourceType=GROUP_MEMBERSHIP</field>
+    <description>Keycloak: ajout à un groupe</description>
+    <group>privilege_escalation,</group>
+  </rule>
+
+  <rule id="100112" level="6">
+    <if_sid>100100</if_sid>
+    <field name="message">operationType=DELETE</field>
+    <field name="message">resourceType=USER</field>
+    <description>Keycloak: suppression d'un utilisateur (deprovisioning)</description>
+  </rule>
+
+  <rule id="100113" level="8">
+    <if_sid>100100</if_sid>
+    <field name="message">type=REMOVE_TOTP</field>
+    <description>Keycloak: suppression d'un facteur MFA (TOTP)</description>
+    <mitre><id>T1556</id></mitre>
+  </rule>
+
+  <rule id="100114" level="10">
+    <if_sid>100100</if_sid>
+    <field name="message">type=IMPERSONATE</field>
+    <description>Keycloak: usurpation d'identité (impersonation) par un administrateur</description>
+    <mitre><id>T1134</id></mitre>
+  </rule>
+
+  <rule id="100115" level="7">
+    <if_sid>100100</if_sid>
+    <field name="message">type=UPDATE_PASSWORD|type=RESET_PASSWORD</field>
+    <description>Keycloak: changement / reset de mot de passe</description>
+  </rule>
+
+  <!-- Fédération -->
+  <rule id="100120" level="6">
+    <if_sid>100100</if_sid>
+    <field name="message">type=IDENTITY_PROVIDER_LOGIN_ERROR|type=IDENTITY_PROVIDER_FIRST_LOGIN</field>
+    <description>Keycloak: événement de fédération (IdP broker)</description>
+    <group>federation,</group>
+  </rule>
+
+  <!-- Alertes émises par le moteur d'automatisation IAM (via syslog/fichier si activé) -->
+  <rule id="100150" level="12">
+    <decoded_as>json</decoded_as>
+    <field name="service">iam-automation</field>
+    <field name="finding_severity">critical</field>
+    <description>IAM Automation: finding critique</description>
+  </rule>
+</group>

@@ -1,0 +1,9 @@
+{% extends "base_app.html" %}
+{% block title %}Mes autorisations · Fabric Portal{% endblock %}
+{% block heading %}Mes autorisations{% endblock %}
+{% block content %}
+<p class="muted mt0">Le portail interroge réellement l'API avec votre jeton pour chaque ressource. Les refus ci-dessous sont enregistrés dans le journal d'accès.</p>
+<div class="card"><h2>Résultat par ressource</h2><table><thead><tr><th>Ressource</th><th>Règle de l'API</th><th>Résultat</th></tr></thead><tbody>
+  {% for r in rows %}<tr><td><b>{{ r.label }}</b><br><code>{{ r.path }}</code></td><td>{{ r.rule }}</td>
+    <td>{% if r.ok %}<span class="chip ok">Autorisé · {{ r.status }}</span>{% else %}<span class="chip red">Refusé · {{ r.status or '—' }}</span><br><span class="muted">{{ r.reason }}</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  midPoint - Ressource OpenLDAP (cible de provisioning).
+  Cycle de vie :  proposed/active -> suspended (employeeType=suspended) -> deleted.
+  ⚠ bindPassword = LDAP_ADMIN_PASSWORD du fichier .env (à synchroniser si modifié).
+-->
+<resource xmlns="http://midpoint.evolveum.com/xml/ns/public/common/common-3"
+          xmlns:c="http://midpoint.evolveum.com/xml/ns/public/common/common-3"
+          xmlns:t="http://prism.evolveum.com/xml/ns/public/types-3"
+          xmlns:q="http://prism.evolveum.com/xml/ns/public/query-3"
+          xmlns:icfc="http://midpoint.evolveum.com/xml/ns/public/connector/icf-1/connector-schema-3"
+          xmlns:icfcldap="http://midpoint.evolveum.com/xml/ns/public/connector/icf-1/bundle/com.evolveum.polygon.connector-ldap/com.evolveum.polygon.connector.ldap.LdapConnector"
+          xmlns:ri="http://midpoint.evolveum.com/xml/ns/public/resource/instance-3"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          oid="8a1b0000-0000-4000-a000-000000000001">
+    <name>OpenLDAP - Identity Fabric</name>
+    <description>Annuaire dc=fabric,dc=local (comptes inetOrgPerson + groupes groupOfNames)</description>
+
+    <connectorRef type="ConnectorType">
+        <filter>
+            <q:equal>
+                <q:path>connectorType</q:path>
+                <q:value>com.evolveum.polygon.connector.ldap.LdapConnector</q:value>
+            </q:equal>
+        </filter>
+    </connectorRef>
+
+    <connectorConfiguration>
+        <icfc:configurationProperties>
+            <icfcldap:host>openldap</icfcldap:host>
+            <icfcldap:port>389</icfcldap:port>
+            <icfcldap:baseContext>dc=fabric,dc=local</icfcldap:baseContext>
+            <icfcldap:bindDn>cn=admin,dc=fabric,dc=local</icfcldap:bindDn>
+            <icfcldap:bindPassword>
+                <t:clearValue>admin_secret_change_me</t:clearValue>
+            </icfcldap:bindPassword>
+            <icfcldap:connectionSecurity>none</icfcldap:connectionSecurity>
+            <icfcldap:uidAttribute>entryUUID</icfcldap:uidAttribute>
+            <icfcldap:vlvSortAttribute>uid</icfcldap:vlvSortAttribute>
+            <icfcldap:passwordHashAlgorithm>SSHA</icfcldap:passwordHashAlgorithm>
+        </icfc:configurationProperties>
+    </connectorConfiguration>
+
+    <schemaHandling>
+        <!-- Comptes utilisateurs -->
+        <objectType>
+            <kind>account</kind>
+            <intent>default</intent>
+            <displayName>LDAP account</displayName>
+            <default>true</default>
+            <objectClass>ri:inetOrgPerson</objectClass>
+            <baseContext>
+                <objectClass>ri:organizationalUnit</objectClass>
+                <filter>
+                    <q:equal>
+                        <q:matching>distinguishedName</q:matching>
+                        <q:path>attributes/ri:dn</q:path>
+                        <q:value>ou=people,dc=fabric,dc=local</q:value>
+                    </q:equal>
+                </filter>
+            </baseContext>
+
+            <attribute>
+                <ref>ri:dn</ref>
+                <outbound>
+                    <source><path>$user/name</path></source>
+                    <expression>
+                        <script>
+                            <code>'uid=' + basic.norm(name) + ',ou=people,dc=fabric,dc=local'</code>
+                        </script>
+                    </expression>
+                </outbound>
+            </attribute>
+            <attribute>
+                <ref>ri:uid</ref>
+                <outbound><source><path>$user/name</path></source></outbound>
+            </attribute>
+            <attribute>
+                <ref>ri:cn</ref>
+                <outbound><source><path>$user/fullName</path></source></outbound>
+            </attribute>
+            <attribute>
+                <ref>ri:sn</ref>
+                <outbound><source><path>$user/familyName</path></source></outbound>
+            </attribute>
+            <attribute>
+                <ref>ri:givenName</ref>
+                <outbound><source><path>$user/givenName</path></source></outbound>
+            </attribute>
+            <attribute>
+                <ref>ri:mail</ref>
+                <outbound><source><path>$user/emailAddress</path></source></outbound>
+            </attribute>
+            <attribute>
+                <ref>ri:departmentNumber</ref>
+                <outbound><source><path>$user/organizationalUnit</path></source></outbound>
+            </attribute>
+            <!-- Statut du cycle de vie : lifecycleState midPoint -> employeeType LDAP -->
+            <attribute>
+                <ref>ri:employeeType</ref>
+                <outbound>
+                    <source><path>$user/lifecycleState</path></source>
+                    <expression>
+                        <script>
+                            <code>
+                                switch (lifecycleState) {
+                                    case 'suspended':  return 'suspended'
+                                    case 'archived':   return 'terminated'
+                                    case 'draft':
+                                    case 'proposed':   return 'pending'
+                                    default:           return 'active'
+                                }
+                            </code>
+                        </script>
+                    </expression>
+                </outbound>
+            </attribute>
+
+            <!-- Appartenance aux groupes (rôles Keycloak) -->
+            <association>
+                <ref>ri:ldapGroups</ref>
+                <displayName>LDAP groups</displayName>
+                <kind>entitlement</kind>
+                <intent>ldapGroup</intent>
+                <direction>objectToSubject</direction>
+                <associationAttribute>ri:member</associationAttribute>
+                <valueAttribute>ri:dn</valueAttribute>
+                <explicitReferentialIntegrity>true</explicitReferentialIntegrity>
+            </association>
+
+            <activation>
+                <administrativeStatus>
+                    <outbound>
+                        <expression>
+                            <script><code>input == com.evolveum.midpoint.xml.ns._public.common.common_3.ActivationStatusType.DISABLED ? 'disabled' : 'enabled'</code></script>
+                        </expression>
+                    </outbound>
+                </administrativeStatus>
+            </activation>
+
+            <credentials>
+                <password>
+                    <outbound><expression><generate/></expression></outbound>
+                </password>
+            </credentials>
+        </objectType>
+
+        <!-- Groupes (entitlements) -->
+        <objectType>
+            <kind>entitlement</kind>
+            <intent>ldapGroup</intent>
+            <displayName>LDAP group</displayName>
+            <objectClass>ri:groupOfNames</objectClass>
+            <baseContext>
+                <objectClass>ri:organizationalUnit</objectClass>
+                <filter>
+                    <q:equal>
+                        <q:matching>distinguishedName</q:matching>
+                        <q:path>attributes/ri:dn</q:path>
+                        <q:value>ou=groups,dc=fabric,dc=local</q:value>
+                    </q:equal>
+                </filter>
+            </baseContext>
+            <attribute>
+                <ref>ri:cn</ref>
+                <matchingRule>mr:stringIgnoreCase</matchingRule>
+            </attribute>
+        </objectType>
+    </schemaHandling>
+
+    <capabilities>
+        <configured>
+            <cap:activation xmlns:cap="http://midpoint.evolveum.com/xml/ns/public/resource/capabilities-3">
+                <cap:status>
+                    <cap:attribute>ri:employeeType</cap:attribute>
+                    <cap:enableValue>active</cap:enableValue>
+                    <cap:disableValue>suspended</cap:disableValue>
+                </cap:status>
+            </cap:activation>
+        </configured>
+    </capabilities>
+
+    <synchronization>
+        <objectSynchronization>
+            <name>LDAP accounts</name>
+            <kind>account</kind>
+            <intent>default</intent>
+            <enabled>true</enabled>
+            <correlation>
+                <q:equal>
+                    <q:path>c:name</q:path>
+                    <expression><path>$projection/attributes/ri:uid</path></expression>
+                </q:equal>
+            </correlation>
+            <reaction>
+                <situation>linked</situation>
+                <synchronize>true</synchronize>
+            </reaction>
+            <reaction>
+                <situation>deleted</situation>
+                <!-- compte supprimé hors midPoint : on délie (la gouvernance reste maître) -->
+                <action><handlerUri>http://midpoint.evolveum.com/xml/ns/public/model/action-3#unlink</handlerUri></action>
+            </reaction>
+            <reaction>
+                <situation>unlinked</situation>
+                <action><handlerUri>http://midpoint.evolveum.com/xml/ns/public/model/action-3#link</handlerUri></action>
+            </reaction>
+            <reaction>
+                <situation>unmatched</situation>
+                <!-- compte LDAP inconnu de la gouvernance : import (rattrapage) -->
+                <action><handlerUri>http://midpoint.evolveum.com/xml/ns/public/model/action-3#addFocus</handlerUri></action>
+            </reaction>
+        </objectSynchronization>
+    </synchronization>
+</resource>

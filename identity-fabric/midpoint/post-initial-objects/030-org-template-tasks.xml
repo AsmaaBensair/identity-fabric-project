@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Organisation (tenants), template utilisateur (birthright), réconciliation planifiée
+  et campagne de recertification des accès privilégiés.
+-->
+<objects xmlns="http://midpoint.evolveum.com/xml/ns/public/common/common-3"
+         xmlns:c="http://midpoint.evolveum.com/xml/ns/public/common/common-3"
+         xmlns:q="http://prism.evolveum.com/xml/ns/public/query-3"
+         xmlns:ri="http://midpoint.evolveum.com/xml/ns/public/resource/instance-3"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+
+    <!-- ========== Organisation multi-tenant ========== -->
+    <org oid="8a1b0000-0000-4000-a000-000000000201">
+        <name>Identity Fabric</name>
+        <displayName>Identity Fabric (racine)</displayName>
+        <identifier>fabric</identifier>
+    </org>
+    <org oid="8a1b0000-0000-4000-a000-000000000202">
+        <name>Tenant ACME</name>
+        <identifier>acme</identifier>
+        <parentOrgRef oid="8a1b0000-0000-4000-a000-000000000201" type="OrgType"/>
+    </org>
+    <org oid="8a1b0000-0000-4000-a000-000000000203">
+        <name>Tenant Globex</name>
+        <identifier>globex</identifier>
+        <parentOrgRef oid="8a1b0000-0000-4000-a000-000000000201" type="OrgType"/>
+    </org>
+
+    <!-- ========== Template utilisateur : fullName + birthright Employee ========== -->
+    <objectTemplate oid="8a1b0000-0000-4000-a000-000000000301">
+        <name>Default user template</name>
+        <mapping>
+            <name>fullName from given+family</name>
+            <strength>weak</strength>
+            <source><path>givenName</path></source>
+            <source><path>familyName</path></source>
+            <expression>
+                <script><code>basic.concatName(givenName, familyName)</code></script>
+            </expression>
+            <target><path>fullName</path></target>
+        </mapping>
+        <mapping>
+            <name>Birthright role Employee</name>
+            <strength>strong</strength>
+            <expression>
+                <assignmentTargetSearch>
+                    <targetType>RoleType</targetType>
+                    <oid>8a1b0000-0000-4000-a000-000000000101</oid>
+                </assignmentTargetSearch>
+            </expression>
+            <target><path>assignment</path></target>
+        </mapping>
+    </objectTemplate>
+
+    <!-- ========== Réconciliation planifiée (détection de dérive LDAP <-> midPoint) ========== -->
+    <task oid="8a1b0000-0000-4000-a000-000000000401">
+        <name>Reconciliation - OpenLDAP</name>
+        <ownerRef oid="00000000-0000-0000-0000-000000000002" type="UserType"/>
+        <executionState>runnable</executionState>
+        <activity>
+            <work>
+                <reconciliation>
+                    <resourceObjects>
+                        <resourceRef oid="8a1b0000-0000-4000-a000-000000000001" type="ResourceType"/>
+                        <kind>account</kind>
+                        <intent>default</intent>
+                        <objectclass>ri:inetOrgPerson</objectclass>
+                    </resourceObjects>
+                </reconciliation>
+            </work>
+        </activity>
+        <schedule>
+            <interval>1800</interval>
+        </schedule>
+    </task>
+
+    <!-- ========== Recertification trimestrielle des accès privilégiés ========== -->
+    <accessCertificationDefinition oid="8a1b0000-0000-4000-a000-000000000501">
+        <name>Recertification - accès privilégiés (IT Admin / IAM Admin)</name>
+        <handlerUri>http://midpoint.evolveum.com/xml/ns/public/certification/handlers-3</handlerUri>
+        <scopeDefinition xsi:type="AccessCertificationAssignmentReviewScopeType">
+            <objectType>UserType</objectType>
+            <includeAssignments>true</includeAssignments>
+            <includeInducements>false</includeInducements>
+            <includeResources>false</includeResources>
+            <includeRoles>true</includeRoles>
+            <includeOrgs>false</includeOrgs>
+            <includeServices>false</includeServices>
+            <relation>default</relation>
+        </scopeDefinition>
+        <stageDefinition>
+            <number>1</number>
+            <name>Revue par le manager / IAM admin</name>
+            <duration>P14D</duration>
+            <reviewerSpecification>
+                <defaultReviewerRef oid="00000000-0000-0000-0000-000000000002" type="UserType"/>
+            </reviewerSpecification>
+        </stageDefinition>
+    </accessCertificationDefinition>
+</objects>

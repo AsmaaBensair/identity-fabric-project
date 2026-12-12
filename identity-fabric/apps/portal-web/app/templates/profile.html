@@ -1,0 +1,19 @@
+{% extends "base_app.html" %}
+{% block title %}Mon profil · Fabric Portal{% endblock %}
+{% block heading %}Mon profil et mon jeton{% endblock %}
+{% block content %}
+<div class="grid g-profile">
+  <div class="card"><h2>Identité (fournie par le hub)</h2>
+    <dl class="kv"><dt>Nom</dt><dd>{{ user.name }}</dd><dt>Identifiant</dt><dd><code>{{ user.username }}</code></dd><dt>E-mail</dt><dd>{{ user.email or '–' }}</dd>
+      <dt>Entreprise (tenant)</dt><dd>{{ user.tenant or '–' }}</dd><dt>Département</dt><dd>{{ user.department or '–' }}</dd>
+      <dt>Origine</dt><dd>{{ user.origin }}</dd><dt>Statut du compte</dt><dd><span class="chip ok">{{ user.status }}</span></dd>
+      <dt>Connexion</dt><dd>{{ login_at|dt }}</dd><dt>Jeton valable jusqu'à</dt><dd>{{ expires_at|dt }}</dd></dl></div>
+  <div class="card"><h2>Mes rôles</h2>
+    <ul class="roles">{% for r in user.roles %}<li><span class="chip red">{{ role_info.get(r, (r, ''))[0] }}</span><span class="muted">{{ role_info.get(r, ('', 'Rôle applicatif.'))[1] }}</span></li>
+      {% else %}<li class="muted">Aucun rôle applicatif.</li>{% endfor %}</ul></div>
+</div>
+<div class="card mt18"><h2>Contenu du jeton d'accès (décodé)</h2>
+  <p class="muted mt0">C'est ce jeton que le portail présente à l'API. Il est signé par Keycloak ; l'API vérifie la signature, l'émetteur et l'audience.</p>
+  <table><thead><tr><th class="w200">Claim</th><th>Valeur</th></tr></thead><tbody>
+  {% for k, v in claims.items() %}<tr><td><code>{{ k }}</code></td><td>{% if k in ('iat','exp') %}{{ v|dt }} <span class="muted">({{ v }})</span>{% else %}{{ v }}{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

@@ -1,0 +1,122 @@
+# ============================================================================
+#  Annuaire OpenLDAP - dc=fabric,dc=local
+#  Mapping :  uid -> username | mail -> email | departmentNumber -> department
+#             businessCategory -> tenant | employeeType -> statut du cycle de vie
+#  Groupes (groupOfNames) -> rôles Keycloak (même nom)
+#  Mot de passe de démo de tous les comptes : Passw0rd!2026
+# ============================================================================
+
+dn: ou=people,dc=fabric,dc=local
+objectClass: organizationalUnit
+ou: people
+
+dn: ou=groups,dc=fabric,dc=local
+objectClass: organizationalUnit
+ou: groups
+
+dn: uid=alice.martin,ou=people,dc=fabric,dc=local
+objectClass: inetOrgPerson
+uid: alice.martin
+cn: Alice Martin
+sn: Martin
+givenName: Alice
+mail: alice.martin@fabric.local
+departmentNumber: Finance
+businessCategory: fabric
+employeeType: active
+userPassword: Passw0rd!2026
+
+dn: uid=bob.durand,ou=people,dc=fabric,dc=local
+objectClass: inetOrgPerson
+uid: bob.durand
+cn: Bob Durand
+sn: Durand
+givenName: Bob
+mail: bob.durand@fabric.local
+departmentNumber: IT
+businessCategory: fabric
+employeeType: active
+userPassword: Passw0rd!2026
+
+dn: uid=carol.benali,ou=people,dc=fabric,dc=local
+objectClass: inetOrgPerson
+uid: carol.benali
+cn: Carol Benali
+sn: Benali
+givenName: Carol
+mail: carol.benali@fabric.local
+departmentNumber: Security
+businessCategory: fabric
+employeeType: active
+userPassword: Passw0rd!2026
+
+dn: uid=eve.rossi,ou=people,dc=fabric,dc=local
+objectClass: inetOrgPerson
+uid: eve.rossi
+cn: Eve Rossi
+sn: Rossi
+givenName: Eve
+mail: eve.rossi@fabric.local
+departmentNumber: IT
+businessCategory: fabric
+employeeType: active
+userPassword: Passw0rd!2026
+
+dn: uid=frank.zahra,ou=people,dc=fabric,dc=local
+objectClass: inetOrgPerson
+uid: frank.zahra
+cn: Frank Zahra
+sn: Zahra
+givenName: Frank
+mail: frank.zahra@fabric.local
+departmentNumber: HR
+businessCategory: fabric
+employeeType: active
+userPassword: Passw0rd!2026
+
+# Chaque groupe contient un membre "placeholder" (groupOfNames exige >= 1 member)
+dn: cn=employees,ou=groups,dc=fabric,dc=local
+objectClass: groupOfNames
+cn: employees
+description: Birthright - tous les employés
+member: cn=placeholder,dc=fabric,dc=local
+member: uid=alice.martin,ou=people,dc=fabric,dc=local
+member: uid=bob.durand,ou=people,dc=fabric,dc=local
+member: uid=carol.benali,ou=people,dc=fabric,dc=local
+member: uid=eve.rossi,ou=people,dc=fabric,dc=local
+member: uid=frank.zahra,ou=people,dc=fabric,dc=local
+
+dn: cn=managers,ou=groups,dc=fabric,dc=local
+objectClass: groupOfNames
+cn: managers
+member: cn=placeholder,dc=fabric,dc=local
+member: uid=alice.martin,ou=people,dc=fabric,dc=local
+
+dn: cn=finance-user,ou=groups,dc=fabric,dc=local
+objectClass: groupOfNames
+cn: finance-user
+description: Accès applications financières
+member: cn=placeholder,dc=fabric,dc=local
+member: uid=alice.martin,ou=people,dc=fabric,dc=local
+
+dn: cn=it-ops,ou=groups,dc=fabric,dc=local
+objectClass: groupOfNames
+cn: it-ops
+description: Exploitation IT (non privilégié)
+member: cn=placeholder,dc=fabric,dc=local
+member: uid=bob.durand,ou=people,dc=fabric,dc=local
+member: uid=eve.rossi,ou=people,dc=fabric,dc=local
+
+dn: cn=it-admin,ou=groups,dc=fabric,dc=local
+objectClass: groupOfNames
+cn: it-admin
+description: PRIVILEGIÉ - administration IT
+member: cn=placeholder,dc=fabric,dc=local
+member: uid=bob.durand,ou=people,dc=fabric,dc=local
+
+dn: cn=iam-admin,ou=groups,dc=fabric,dc=local
+objectClass: groupOfNames
+cn: iam-admin
+description: PRIVILEGIÉ - administration IAM
+member: cn=placeholder,dc=fabric,dc=local
+member: uid=carol.benali,ou=people,dc=fabric,dc=local

@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Catalogue de rôles métier midPoint -> groupes LDAP -> rôles Keycloak.
+  Les rôles privilégiés (it-admin, iam-admin) exigent une approbation et sont soumis à des règles SoD.
+-->
+<objects xmlns="http://midpoint.evolveum.com/xml/ns/public/common/common-3"
+         xmlns:c="http://midpoint.evolveum.com/xml/ns/public/common/common-3"
+         xmlns:q="http://prism.evolveum.com/xml/ns/public/query-3"
+         xmlns:ri="http://midpoint.evolveum.com/xml/ns/public/resource/instance-3"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+
+    <!-- ========== Birthright : tout employé ========== -->
+    <role oid="8a1b0000-0000-4000-a000-000000000101">
+        <name>Employee</name>
+        <description>Birthright : groupe LDAP "employees" (-> rôle Keycloak employees)</description>
+        <displayName>Employee</displayName>
+        <riskLevel>low</riskLevel>
+        <inducement>
+            <construction>
+                <resourceRef oid="8a1b0000-0000-4000-a000-000000000001" type="ResourceType"/>
+                <kind>account</kind>
+                <intent>default</intent>
+                <association>
+                    <ref>ri:ldapGroups</ref>
+                    <outbound>
+                        <expression>
+                            <associationTargetSearch>
+                                <filter>
+                                    <q:equal>
+                                        <q:path>attributes/ri:cn</q:path>
+                                        <q:value>employees</q:value>
+                                    </q:equal>
+                                </filter>
+                                <kind>entitlement</kind>
+                                <intent>ldapGroup</intent>
+                                <objectClass>ri:groupOfNames</objectClass>
+                            </associationTargetSearch>
+                        </expression>
+                    </outbound>
+                </association>
+            </construction>
+        </inducement>
+    </role>
+
+    <!-- ========== Finance ========== -->
+    <role oid="8a1b0000-0000-4000-a000-000000000102">
+        <name>Finance User</name>
+        <displayName>Finance User</displayName>
+        <riskLevel>medium</riskLevel>
+        <inducement>
+            <construction>
+                <resourceRef oid="8a1b0000-0000-4000-a000-000000000001" type="ResourceType"/>
+                <kind>account</kind>
+                <intent>default</intent>
+                <association>
+                    <ref>ri:ldapGroups</ref>
+                    <outbound>
+                        <expression>
+                            <associationTargetSearch>
+                                <filter>
+                                    <q:equal><q:path>attributes/ri:cn</q:path><q:value>finance-user</q:value></q:equal>
+                                </filter>
+                                <kind>entitlement</kind>
+                                <intent>ldapGroup</intent>
+                                <objectClass>ri:groupOfNames</objectClass>
+                            </associationTargetSearch>
+                        </expression>
+                    </outbound>
+                </association>
+            </construction>
+        </inducement>
+        <!-- SoD : Finance et IT Administrator sont incompatibles -->
+        <assignment id="1">
+            <policyRule>
+                <name>sod-finance-vs-it-admin</name>
+                <policyConstraints>
+                    <exclusion>
+                        <targetRef oid="8a1b0000-0000-4000-a000-000000000104" type="RoleType"/>
+                    </exclusion>
+                </policyConstraints>
+                <policyActions>
+                    <enforcement/>
+                </policyActions>
+            </policyRule>
+        </assignment>
+    </role>
+
+    <!-- ========== IT Operations (non privilégié) ========== -->
+    <role oid="8a1b0000-0000-4000-a000-000000000103">
+        <name>IT Operations</name>
+        <displayName>IT Operations</displayName>
+        <riskLevel>medium</riskLevel>
+        <inducement>
+            <construction>
+                <resourceRef oid="8a1b0000-0000-4000-a000-000000000001" type="ResourceType"/>
+                <kind>account</kind>
+                <intent>default</intent>
+                <association>
+                    <ref>ri:ldapGroups</ref>
+                    <outbound>
+                        <expression>
+                            <associationTargetSearch>
+                                <filter>
+                                    <q:equal><q:path>attributes/ri:cn</q:path><q:value>it-ops</q:value></q:equal>
+                                </filter>
+                                <kind>entitlement</kind>
+                                <intent>ldapGroup</intent>
+                                <objectClass>ri:groupOfNames</objectClass>
+                            </associationTargetSearch>
+                        </expression>
+                    </outbound>
+                </association>
+            </construction>
+        </inducement>
+    </role>
+
+    <!-- ========== IT Administrator (PRIVILÉGIÉ, approbation requise) ========== -->
+    <role oid="8a1b0000-0000-4000-a000-000000000104">
+        <name>IT Administrator</name>
+        <displayName>IT Administrator (privileged)</displayName>
+        <riskLevel>high</riskLevel>
+        <requestable>true</requestable>
+        <inducement>
+            <construction>
+                <resourceRef oid="8a1b0000-0000-4000-a000-000000000001" type="ResourceType"/>
+                <kind>account</kind>
+                <intent>default</intent>
+                <association>
+                    <ref>ri:ldapGroups</ref>
+                    <outbound>
+                        <expression>
+                            <associationTargetSearch>
+                                <filter>
+                                    <q:equal><q:path>attributes/ri:cn</q:path><q:value>it-admin</q:value></q:equal>
+                                </filter>
+                                <kind>entitlement</kind>
+                                <intent>ldapGroup</intent>
+                                <objectClass>ri:groupOfNames</objectClass>
+                            </associationTargetSearch>
+                        </expression>
+                    </outbound>
+                </association>
+            </construction>
+        </inducement>
+        <assignment id="1">
+            <policyRule>
+                <name>sod-it-admin-vs-finance</name>
+                <policyConstraints>
+                    <exclusion>
+                        <targetRef oid="8a1b0000-0000-4000-a000-000000000102" type="RoleType"/>
+                    </exclusion>
+                </policyConstraints>
+                <policyActions>
+                    <enforcement/>
+                </policyActions>
+            </policyRule>
+        </assignment>
+    </role>
+
+    <!-- ========== IAM Administrator (PRIVILÉGIÉ) ========== -->
+    <role oid="8a1b0000-0000-4000-a000-000000000105">
+        <name>IAM Administrator</name>
+        <displayName>IAM Administrator (privileged)</displayName>
+        <riskLevel>critical</riskLevel>
+        <requestable>true</requestable>
+        <inducement>
+            <construction>
+                <resourceRef oid="8a1b0000-0000-4000-a000-000000000001" type="ResourceType"/>
+                <kind>account</kind>
+                <intent>default</intent>
+                <association>
+                    <ref>ri:ldapGroups</ref>
+                    <outbound>
+                        <expression>
+                            <associationTargetSearch>
+                                <filter>
+                                    <q:equal><q:path>attributes/ri:cn</q:path><q:value>iam-admin</q:value></q:equal>
+                                </filter>
+                                <kind>entitlement</kind>
+                                <intent>ldapGroup</intent>
+                                <objectClass>ri:groupOfNames</objectClass>
+                            </associationTargetSearch>
+                        </expression>
+                    </outbound>
+                </association>
+            </construction>
+        </inducement>
+    </role>
+</objects>

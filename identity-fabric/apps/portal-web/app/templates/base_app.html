@@ -1,0 +1,30 @@
+{% extends "base_public.html" %}
+{% block body %}
+<div class="shell">
+  <aside class="side">
+    <div class="brand"><div class="logo"><svg class="icon"><use href="#i-shield"/></svg></div>
+      <div><b>Fabric Portal</b><span>Espace employés et partenaires</span></div></div>
+    <nav>
+      <div class="grp">Espace personnel</div>
+      <a href="{{ url_for('web.dashboard') }}" class="{{ 'on' if request.endpoint=='web.dashboard' }}"><svg class="icon"><use href="#i-home"/></svg>Tableau de bord</a>
+      <a href="{{ url_for('web.projects') }}" class="{{ 'on' if request.endpoint=='web.projects' }}"><svg class="icon"><use href="#i-folder"/></svg>Projets</a>
+      <a href="{{ url_for('web.profile') }}" class="{{ 'on' if request.endpoint=='web.profile' }}"><svg class="icon"><use href="#i-user"/></svg>Mon profil et jeton</a>
+      <a href="{{ url_for('web.access') }}" class="{{ 'on' if request.endpoint=='web.access' }}"><svg class="icon"><use href="#i-key"/></svg>Mes autorisations</a>
+      {% if is_finance or is_admin %}<div class="grp">Services réservés</div>{% endif %}
+      {% if is_finance %}<a href="{{ url_for('web.finance') }}" class="{{ 'on' if request.endpoint=='web.finance' }}"><svg class="icon"><use href="#i-coin"/></svg>Factures</a>{% endif %}
+      {% if is_admin %}<a href="{{ url_for('web.audit') }}" class="{{ 'on' if request.endpoint=='web.audit' }}"><svg class="icon"><use href="#i-list"/></svg>Journal d'accès API</a>{% endif %}
+    </nav>
+    <div class="foot">Authentification unique via Keycloak<br>OIDC · Code + PKCE (S256)</div>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <div><div class="crumb">Identity Fabric</div><h1>{% block heading %}{% endblock %}</h1></div>
+      <div class="sp"></div>
+      <div class="who"><div class="avatar">{{ initials }}</div><div><b>{{ user.name }}</b><small>{{ user.username }} · {{ user.tenant or '—' }}</small></div></div>
+      <form method="post" action="{{ url_for('web.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="ghost" type="submit"><svg class="icon"><use href="#i-out"/></svg>Déconnexion</button></form>
+    </header>
+    <div class="content">{% include "_flash.html" %}{% block content %}{% endblock %}</div>
+  </div>
+</div>
+{% endblock %}

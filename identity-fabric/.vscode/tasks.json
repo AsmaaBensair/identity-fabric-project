@@ -1,0 +1,15 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "Identity Fabric: up", "type": "shell", "command": "docker compose up -d --build", "problemMatcher": [] },
+    { "label": "Identity Fabric: up (avec Wazuh)", "type": "shell", "command": "docker compose --profile wazuh up -d --build", "problemMatcher": [] },
+    { "label": "Identity Fabric: down", "type": "shell", "command": "docker compose --profile wazuh down", "problemMatcher": [] },
+    { "label": "Identity Fabric: logs automation", "type": "shell", "command": "docker compose logs -f --tail=100 iam-automation", "problemMatcher": [] },
+    { "label": "IAM: scan maintenant", "type": "shell", "command": "make scan", "problemMatcher": [] },
+    { "label": "IAM: démo cycle de vie", "type": "shell", "command": "make demo-lifecycle", "problemMatcher": [] },
+    { "label": "IAM: démo escalade de privilèges", "type": "shell", "command": "make demo-escalation", "problemMatcher": [] },
+    { "label": "IAM: générer le rapport PDF", "type": "shell", "command": "make report", "problemMatcher": [] },
+    { "label": "IAM: tests du moteur", "type": "shell", "command": "make test", "problemMatcher": [] },
+    { "label": "Keycloak: régénérer les realms", "type": "shell", "command": "python3 keycloak/tools/gen_realms.py", "problemMatcher": [] }
+  ]
+}

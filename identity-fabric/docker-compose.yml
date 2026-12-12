@@ -1,0 +1,346 @@
+
+name: identity-fabric
+
+# ============================================================================
+# IDENTITY FABRIC - IAM + CIAM + IGA + Federation + SIEM
+# Lab / PoC
+# ============================================================================
+
+x-restart: &restart
+  restart: unless-stopped
+
+services:
+
+  # ---------------------------------------------------------------- bootstrap
+  init-perms:
+    image: busybox:1.36
+    command: ["sh", "-c", "mkdir -p /logs && chmod -R 0777 /logs"]
+    volumes:
+      - kc-logs:/logs
+
+  # ---------------------------------------------------------------- database
+  postgres:
+    image: postgres:16-alpine
+    <<: *restart
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_INITDB_ARGS: "--lc-collate=en_US.utf8 --lc-ctype=en_US.utf8 --encoding=UTF8"
+      KC_DB_PASSWORD: ${KC_DB_PASSWORD}
+      MP_DB_PASSWORD: ${MP_DB_PASSWORD}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./postgres/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # ---------------------------------------------------------------- directory
+  openldap:
+    image: osixia/openldap:1.5.0
+    <<: *restart
+    command: ["--copy-service"]
+    environment:
+      LDAP_ORGANISATION: "Identity Fabric"
+      LDAP_DOMAIN: "fabric.local"
+      LDAP_ADMIN_PASSWORD: ${LDAP_ADMIN_PASSWORD}
+      LDAP_CONFIG_PASSWORD: ${LDAP_ADMIN_PASSWORD}
+      LDAP_TLS: "false"
+    volumes:
+      - ldap-data:/var/lib/ldap
+      - ldap-config:/etc/ldap/slapd.d
+      - ./ldap/custom:/container/service/slapd/assets/config/bootstrap/ldif/custom:ro
+    ports:
+      - "389:389"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "ldapsearch -x -H ldap://localhost -b dc=fabric,dc=local -D cn=admin,dc=fabric,dc=local -w $${LDAP_ADMIN_PASSWORD} -s base dn | grep -q 'dn: dc=fabric'"
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  phpldapadmin:
+    image: osixia/phpldapadmin:0.9.0
+    <<: *restart
+    environment:
+      PHPLDAPADMIN_LDAP_HOSTS: openldap
+      PHPLDAPADMIN_HTTPS: "false"
+    ports:
+      - "8081:80"
+    depends_on:
+      - openldap
+
+  # ---------------------------------------------------------------- IAM / CIAM / Federation
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0.5
+    <<: *restart
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KC_DB_PASSWORD}
+
+      # URL publique utilisée par le navigateur Windows
+      KC_HOSTNAME_URL: http://localhost:8080
+      KC_HOSTNAME_STRICT_BACKCHANNEL: "false"
+      
+
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+
+      KC_LOG: console,file
+      KC_LOG_FILE: /var/log/keycloak/keycloak.log
+      KC_LOG_FILE_OUTPUT: json
+      KC_LOG_LEVEL: "INFO,org.keycloak.events:debug"
+
+      LDAP_ADMIN_PASSWORD: ${LDAP_ADMIN_PASSWORD}
+      HUB_BROKER_SECRET: ${HUB_BROKER_SECRET}
+      IAM_AUTOMATION_SECRET: ${IAM_AUTOMATION_SECRET}
+      DEMO_PASSWORD: ${DEMO_PASSWORD}
+    volumes:
+      - ./keycloak/realms:/opt/keycloak/data/import:ro
+      - kc-logs:/var/log/keycloak
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      openldap:
+        condition: service_healthy
+      init-perms:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "exec 3<>/dev/tcp/localhost/8080; echo -e 'GET /health/ready HTTP/1.1\\r\\nhost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; grep -q '\"status\": \"UP\"' <&3"
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  mailhog:
+    image: mailhog/mailhog:v1.0.1
+    <<: *restart
+    ports:
+      - "8025:8025"
+
+  # ---------------------------------------------------------------- IGA
+  midpoint-init:
+    image: evolveum/midpoint:4.8.3-alpine
+    command: >
+      bash -c "
+      set -e;
+      cd /opt/midpoint;
+      bin/midpoint.sh init-native;
+      echo ' - - - - - - ';
+      bin/ninja.sh -v run-sql --create --mode REPOSITORY;
+      bin/ninja.sh -v run-sql --create --mode AUDIT
+      "
+    environment:
+      MIDPOINT_HOME: /opt/mp-home
+      MP_SET_midpoint_repository_jdbcUsername: midpoint
+      MP_SET_midpoint_repository_jdbcPassword: ${MP_DB_PASSWORD}
+      MP_SET_midpoint_repository_jdbcUrl: jdbc:postgresql://postgres:5432/midpoint
+      MP_INIT_CFG: /opt/mp-home
+    volumes:
+      - mp-home:/opt/mp-home
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  midpoint:
+    image: evolveum/midpoint:4.8.3-alpine
+    <<: *restart
+    environment:
+      MIDPOINT_HOME: /opt/mp-home
+
+      MP_SET_midpoint_repository_jdbcUsername: midpoint
+      MP_SET_midpoint_repository_jdbcPassword: ${MP_DB_PASSWORD}
+      MP_SET_midpoint_repository_jdbcUrl: jdbc:postgresql://postgres:5432/midpoint
+
+      MP_INIT_CFG: /opt/mp-home
+      MP_SET_midpoint_administrator_initialPassword: ${MIDPOINT_ADMIN_PASSWORD}
+      MP_UNSET_midpoint_repository_hibernateHbm2ddl: "1"
+      MP_NO_ENV_COMPAT: "1"
+      MP_MEM_MAX: 1536M
+      MP_MEM_INIT: 768M
+    volumes:
+      - mp-home:/opt/mp-home
+      - ./midpoint/post-initial-objects:/opt/mp-home/post-initial-objects:ro
+    ports:
+      - "8180:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      openldap:
+        condition: service_healthy
+
+  # ---------------------------------------------------------------- SIEM : ELK
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.13.4
+    <<: *restart
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    volumes:
+      - es-data:/usr/share/elasticsearch/data
+    ports:
+      - "9200:9200"
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "curl -s http://localhost:9200/_cluster/health | grep -qE '\"status\":\"(green|yellow)\"'"
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.13.4
+    <<: *restart
+    environment:
+      LS_JAVA_OPTS: "-Xms256m -Xmx256m"
+      XPACK_MONITORING_ENABLED: "false"
+    volumes:
+      - ./monitoring/logstash/pipeline:/usr/share/logstash/pipeline:ro
+      - kc-logs:/logs/keycloak:ro
+      - wazuh-logs:/wazuh-logs:ro
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.13.4
+    <<: *restart
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+    ports:
+      - "5601:5601"
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
+  # ---------------------------------------------------------------- SIEM : Wazuh
+  wazuh-manager:
+    image: wazuh/wazuh-manager:4.7.5
+    profiles: ["wazuh"]
+    <<: *restart
+    hostname: wazuh-manager
+    environment:
+      INDEXER_URL: https://localhost:9200
+      INDEXER_USERNAME: admin
+      INDEXER_PASSWORD: SecretPassword
+      FILEBEAT_SSL_VERIFICATION_MODE: none
+      API_USERNAME: wazuh-wui
+      API_PASSWORD: MyS3cr37P450r.*-
+    volumes:
+      - wazuh-logs:/var/ossec/logs
+      - kc-logs:/var/log/keycloak:ro
+      - ./monitoring/wazuh/etc/ossec.conf:/wazuh-config-mount/etc/ossec.conf:ro
+      - ./monitoring/wazuh/etc/local_rules.xml:/wazuh-config-mount/etc/rules/local_rules.xml:ro
+    ports:
+      - "1514:1514"
+      - "55000:55000"
+
+  # ---------------------------------------------------------------- Automation / Dashboard / Reports
+  iam-automation:
+    build: ./iam-automation
+    <<: *restart
+    environment:
+      KC_URL: http://keycloak:8080
+      KC_REALMS: workforce,customers
+      WORKFORCE_REALM: workforce
+      IAM_AUTOMATION_CLIENT: iam-automation
+      IAM_AUTOMATION_SECRET: ${IAM_AUTOMATION_SECRET}
+
+      LDAP_URI: ldap://openldap:389
+      LDAP_BASE: dc=fabric,dc=local
+      LDAP_BIND_DN: cn=admin,dc=fabric,dc=local
+      LDAP_BIND_PASSWORD: ${LDAP_ADMIN_PASSWORD}
+
+      ES_URL: http://elasticsearch:9200
+      KIBANA_URL: http://kibana:5601
+
+      SMTP_HOST: mailhog
+      SMTP_PORT: "1025"
+      SOC_MAILBOX: soc@fabric.local
+
+      SCAN_INTERVAL_SECONDS: ${SCAN_INTERVAL_SECONDS:-120}
+      REPORT_INTERVAL_HOURS: ${REPORT_INTERVAL_HOURS:-24}
+      REMEDIATION_MODE: ${REMEDIATION_MODE:-enforce}
+
+      DATA_DIR: /data
+      REPORT_DIR: /reports
+      POLICY_FILE: /app/config/policy.yaml
+    volumes:
+      - ./iam-automation/config:/app/config:ro
+      - ./iam-automation/data:/app/data:ro
+      - iam-state:/data
+      - ./reports:/reports
+    ports:
+      - "8000:8000"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      openldap:
+        condition: service_healthy
+
+  # ---------------------------------------------------------------- Applications métier (OIDC)
+  portal-api:
+    build: ./apps/portal-api
+    <<: *restart
+    environment:
+      # iss attendu = URL publique du realm ; les clés de signature sont lues en réseau interne
+      OIDC_ISSUER: http://localhost:8080/realms/workforce
+      OIDC_JWKS_URL: http://keycloak:8080/realms/workforce/protocol/openid-connect/certs
+      API_AUDIENCE: portal-api
+      DB_PATH: /data/portal.db
+    volumes:
+      - portal-api-data:/data
+    ports:
+      - "8100:8100"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+
+  portal-web:
+    build: ./apps/portal-web
+    <<: *restart
+    environment:
+      OIDC_DISCOVERY_URL: http://keycloak:8080/realms/workforce/.well-known/openid-configuration
+      OIDC_CLIENT_ID: portal-web
+      PORTAL_PUBLIC_URL: http://localhost:3000
+      API_URL: http://portal-api:8100
+      PORTAL_SECRET_KEY: ${PORTAL_SECRET_KEY:?PORTAL_SECRET_KEY manquant dans .env}
+      SESSION_DIR: /sessions
+    volumes:
+      - portal-sessions:/sessions
+    ports:
+      - "3000:3000"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      portal-api:
+        condition: service_healthy
+
+volumes:
+  portal-api-data:
+  portal-sessions:
+  pg-data:
+  ldap-data:
+  ldap-config:
+  es-data:
+  mp-home:
+  kc-logs:
+  wazuh-logs:
+  iam-state:

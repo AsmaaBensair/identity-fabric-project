@@ -1,0 +1,28 @@
+{% extends "base_app.html" %}
+{% block title %}Tableau de bord · Fabric Portal{% endblock %}
+{% block heading %}Tableau de bord{% endblock %}
+{% block content %}
+<div class="banner">
+  <h2>Bonjour, {{ user.name }}</h2>
+  <p>{{ user.origin }}</p>
+  <span class="chip">Tenant : {{ user.tenant or '—' }}</span> <span class="chip">Département : {{ user.department or '—' }}</span>
+  {% for r in user.roles %}<span class="chip">{{ role_info.get(r, (r,))[0] }}</span> {% endfor %}
+</div>
+<div class="grid g4 mb18">
+  <div class="card kpi"><div class="ic"><svg class="icon"><use href="#i-folder"/></svg></div><div><div class="v">{{ projects['items']|length }}</div><div class="l">Projets visibles ({{ projects.scope }})</div></div></div>
+  <div class="card kpi"><div class="ic"><svg class="icon"><use href="#i-key"/></svg></div><div><div class="v">{{ user.roles|length }}</div><div class="l">Rôles détenus</div></div></div>
+  <div class="card kpi"><div class="ic"><svg class="icon"><use href="#i-list"/></svg></div><div><div class="v">{{ news|length }}</div><div class="l">Annonces</div></div></div>
+  <div class="card kpi"><div class="ic"><svg class="icon"><use href="#i-clock"/></svg></div><div><div class="v">{{ (expires_in // 60) }} min</div><div class="l">Validité du jeton (renouvelé auto)</div></div></div>
+</div>
+<div class="grid g2">
+  <div class="card"><h2>Annonces</h2>
+    {% if news_error %}<div class="flash error">{{ news_error }}</div>{% endif %}
+    <ul class="news">{% for n in news %}<li><b>{{ n.title }}</b>{{ n.body }}<br><small>{{ n.published_at|dt }}</small></li>{% else %}<li class="empty">Aucune annonce.</li>{% endfor %}</ul></div>
+  <div class="card"><h2>Accès rapides</h2><div class="tiles">
+    <a class="tile" href="{{ url_for('web.projects') }}"><div class="ic"><svg class="icon"><use href="#i-folder"/></svg></div><div><b>Projets</b><small>Limités à votre entreprise</small></div></a>
+    <a class="tile {{ '' if is_finance else 'locked' }}" href="{{ url_for('web.finance') }}"><div class="ic"><svg class="icon"><use href="#{{ 'i-coin' if is_finance else 'i-lock' }}"/></svg></div><div><b>Factures</b><small>{{ 'Rôle finance-user' if is_finance else 'Réservé au rôle finance-user' }}</small></div></a>
+    <a class="tile {{ '' if is_admin else 'locked' }}" href="{{ url_for('web.audit') }}"><div class="ic"><svg class="icon"><use href="#{{ 'i-list' if is_admin else 'i-lock' }}"/></svg></div><div><b>Journal d'accès API</b><small>{{ 'Administrateurs' if is_admin else 'Réservé aux administrateurs' }}</small></div></a>
+    <a class="tile" href="{{ url_for('web.access') }}"><div class="ic"><svg class="icon"><use href="#i-shield"/></svg></div><div><b>Mes autorisations</b><small>Ce que l'API m'autorise</small></div></a>
+  </div></div>
+</div>
+{% endblock %}

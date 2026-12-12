@@ -1,0 +1,11 @@
+{% extends "base_app.html" %}
+{% block title %}Journal d'accès API · Fabric Portal{% endblock %}
+{% block heading %}Journal d'accès de l'API{% endblock %}
+{% block content %}
+{% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+<p><span class="chip ok">autorisés : {{ data.summary.get('allow', 0) }}</span> <span class="chip red">refusés : {{ data.summary.get('deny', 0) }}</span></p>
+<div class="card"><h2>Dernières décisions d'autorisation</h2><table><thead><tr><th>Date</th><th>Utilisateur</th><th>Tenant</th><th>Requête</th><th>Décision</th><th>Motif</th></tr></thead><tbody>
+  {% for e in data['items'] %}<tr><td>{{ e.ts|dt }}</td><td>{{ e.username or '—' }}</td><td>{{ e.tenant or '—' }}</td><td><code>{{ e.method }} {{ e.path }}</code></td>
+    <td><span class="chip {{ 'ok' if e.decision=='allow' else 'red' }}">{{ e.decision }}</span> <span class="muted">{{ e.status }}</span></td><td>{{ e.reason }}</td></tr>
+  {% else %}<tr><td colspan="6" class="empty">Journal vide.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}
