@@ -3,11 +3,14 @@
   midPoint - Ressource OpenLDAP (cible de provisioning).
   Cycle de vie :  proposed/active -> suspended (employeeType=suspended) -> deleted.
   ⚠ bindPassword = LDAP_ADMIN_PASSWORD du fichier .env (à synchroniser si modifié).
+  CORRECTION : le mot de passe du user midPoint est maintenant propagé vers LDAP
+  (credentials/password/outbound = asIs, strength strong) au lieu de <generate/>.
 -->
 <resource xmlns="http://midpoint.evolveum.com/xml/ns/public/common/common-3"
           xmlns:c="http://midpoint.evolveum.com/xml/ns/public/common/common-3"
           xmlns:t="http://prism.evolveum.com/xml/ns/public/types-3"
           xmlns:q="http://prism.evolveum.com/xml/ns/public/query-3"
+          xmlns:mr="http://prism.evolveum.com/xml/ns/public/matching-rule-3"
           xmlns:icfc="http://midpoint.evolveum.com/xml/ns/public/connector/icf-1/connector-schema-3"
           xmlns:icfcldap="http://midpoint.evolveum.com/xml/ns/public/connector/icf-1/bundle/com.evolveum.polygon.connector-ldap/com.evolveum.polygon.connector.ldap.LdapConnector"
           xmlns:ri="http://midpoint.evolveum.com/xml/ns/public/resource/instance-3"
@@ -66,7 +69,7 @@
                     <source><path>$user/name</path></source>
                     <expression>
                         <script>
-                            <code>'uid=' + basic.norm(name) + ',ou=people,dc=fabric,dc=local'</code>
+                            <code>'uid=' + basic.stringify(name) + ',ou=people,dc=fabric,dc=local'</code>
                         </script>
                     </expression>
                 </outbound>
@@ -74,26 +77,32 @@
             <attribute>
                 <ref>ri:uid</ref>
                 <outbound><source><path>$user/name</path></source></outbound>
+                <inbound><strength>strong</strength><target><path>$focus/name</path></target></inbound>
             </attribute>
             <attribute>
                 <ref>ri:cn</ref>
                 <outbound><source><path>$user/fullName</path></source></outbound>
+                <inbound><target><path>$focus/fullName</path></target></inbound>
             </attribute>
             <attribute>
                 <ref>ri:sn</ref>
                 <outbound><source><path>$user/familyName</path></source></outbound>
+                <inbound><target><path>$focus/familyName</path></target></inbound>
             </attribute>
             <attribute>
                 <ref>ri:givenName</ref>
                 <outbound><source><path>$user/givenName</path></source></outbound>
+                <inbound><target><path>$focus/givenName</path></target></inbound>
             </attribute>
             <attribute>
                 <ref>ri:mail</ref>
                 <outbound><source><path>$user/emailAddress</path></source></outbound>
+                <inbound><target><path>$focus/emailAddress</path></target></inbound>
             </attribute>
             <attribute>
                 <ref>ri:departmentNumber</ref>
                 <outbound><source><path>$user/organizationalUnit</path></source></outbound>
+                <inbound><target><path>$focus/organizationalUnit</path></target></inbound>
             </attribute>
             <!-- Statut du cycle de vie : lifecycleState midPoint -> employeeType LDAP -->
             <attribute>
@@ -138,9 +147,16 @@
                 </administrativeStatus>
             </activation>
 
+            <!-- ✅ CORRIGÉ : le mot de passe du user midPoint est poussé tel quel vers LDAP
+                 (haché en SSHA par le connecteur). Avant : <generate/> = mot de passe aléatoire inconnu. -->
             <credentials>
                 <password>
-                    <outbound><expression><generate/></expression></outbound>
+                    <outbound>
+                        <strength>strong</strength>
+                        <expression>
+                            <asIs/>
+                        </expression>
+                    </outbound>
                 </password>
             </credentials>
         </objectType>
@@ -192,6 +208,7 @@
                     <expression><path>$projection/attributes/ri:uid</path></expression>
                 </q:equal>
             </correlation>
+            <objectTemplateRef oid="8a1b0000-0000-4000-a000-000000000301" type="ObjectTemplateType"/>
             <reaction>
                 <situation>linked</situation>
                 <synchronize>true</synchronize>

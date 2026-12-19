@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Organisation (tenants), template utilisateur (birthright), réconciliation planifiée
-  et campagne de recertification des accès privilégiés.
+  Organisation (tenants), template utilisateur (birthright par département), réconciliation planifiée,
+  recalcul manuel et campagne de recertification des accès privilégiés.   (midPoint 4.8.x)
 -->
 <objects xmlns="http://midpoint.evolveum.com/xml/ns/public/common/common-3"
          xmlns:c="http://midpoint.evolveum.com/xml/ns/public/common/common-3"
@@ -17,16 +17,25 @@
     </org>
     <org oid="8a1b0000-0000-4000-a000-000000000202">
         <name>Tenant ACME</name>
+        <assignment>
+            <targetRef oid="8a1b0000-0000-4000-a000-000000000201" type="OrgType"/>
+        </assignment>
         <identifier>acme</identifier>
-        <parentOrgRef oid="8a1b0000-0000-4000-a000-000000000201" type="OrgType"/>
     </org>
     <org oid="8a1b0000-0000-4000-a000-000000000203">
         <name>Tenant Globex</name>
+        <assignment>
+            <targetRef oid="8a1b0000-0000-4000-a000-000000000201" type="OrgType"/>
+        </assignment>
         <identifier>globex</identifier>
-        <parentOrgRef oid="8a1b0000-0000-4000-a000-000000000201" type="OrgType"/>
     </org>
 
-    <!-- ========== Template utilisateur : fullName + birthright Employee ========== -->
+    <!-- ========== Template utilisateur : fullName + birthright ==========
+         Reproduit lifecycle.birthright de iam-automation/config/policy.yaml :
+           tous           -> Employee
+           dept Finance   -> Finance User
+           dept IT        -> IT Operations
+         Strength "strong" : le rôle est retiré automatiquement si le département change (mover). -->
     <objectTemplate oid="8a1b0000-0000-4000-a000-000000000301">
         <name>Default user template</name>
         <mapping>
@@ -50,6 +59,40 @@
             </expression>
             <target><path>assignment</path></target>
         </mapping>
+        <mapping>
+            <name>Birthright role Finance User (departement Finance)</name>
+            <strength>strong</strength>
+            <source><path>organizationalUnit</path></source>
+            <expression>
+                <assignmentTargetSearch>
+                    <targetType>RoleType</targetType>
+                    <oid>8a1b0000-0000-4000-a000-000000000102</oid>
+                </assignmentTargetSearch>
+            </expression>
+            <target><path>assignment</path></target>
+            <condition>
+                <script>
+                    <code>organizationalUnit != null &amp;&amp; organizationalUnit.any { it.orig == 'Finance' }</code>
+                </script>
+            </condition>
+        </mapping>
+        <mapping>
+            <name>Birthright role IT Operations (departement IT)</name>
+            <strength>strong</strength>
+            <source><path>organizationalUnit</path></source>
+            <expression>
+                <assignmentTargetSearch>
+                    <targetType>RoleType</targetType>
+                    <oid>8a1b0000-0000-4000-a000-000000000103</oid>
+                </assignmentTargetSearch>
+            </expression>
+            <target><path>assignment</path></target>
+            <condition>
+                <script>
+                    <code>organizationalUnit != null &amp;&amp; organizationalUnit.any { it.orig == 'IT' }</code>
+                </script>
+            </condition>
+        </mapping>
     </objectTemplate>
 
     <!-- ========== Réconciliation planifiée (détection de dérive LDAP <-> midPoint) ========== -->
@@ -57,6 +100,9 @@
         <name>Reconciliation - OpenLDAP</name>
         <ownerRef oid="00000000-0000-0000-0000-000000000002" type="UserType"/>
         <executionState>runnable</executionState>
+        <schedule>
+            <interval>1800</interval>
+        </schedule>
         <activity>
             <work>
                 <reconciliation>
@@ -69,30 +115,67 @@
                 </reconciliation>
             </work>
         </activity>
-        <schedule>
-            <interval>1800</interval>
-        </schedule>
     </task>
 
-    <!-- ========== Recertification trimestrielle des accès privilégiés ========== -->
+    <!-- ========== Recalcul de tous les utilisateurs (à lancer À LA MAIN après un changement de rôles/SoD) ========== -->
+    <task oid="8a1b0000-0000-4000-a000-000000000402">
+        <name>Recompute - all users</name>
+        <ownerRef oid="00000000-0000-0000-0000-000000000002" type="UserType"/>
+        <executionState>suspended</executionState>
+        <activity>
+            <work>
+                <recomputation>
+                    <objects>
+                        <type>UserType</type>
+                    </objects>
+                </recomputation>
+            </work>
+        </activity>
+    </task>
+
+    <!-- ========== Recertification des accès privilégiés ==========
+         Périmètre : utilisateurs détenant IT Administrator ou IAM Administrator.
+         Revue : manager de l'utilisateur (jamais lui-même) ; à défaut l'administrateur.
+         Remédiation automatique : un accès non confirmé (Revoke) est retiré.
+         Lancement : Certification > Campaigns/Definitions > "Create campaign" (trimestriel). -->
     <accessCertificationDefinition oid="8a1b0000-0000-4000-a000-000000000501">
         <name>Recertification - accès privilégiés (IT Admin / IAM Admin)</name>
+        <description>Revue trimestrielle des détenteurs de rôles privilégiés (NIST AC-2, AC-5, AC-6).</description>
         <handlerUri>http://midpoint.evolveum.com/xml/ns/public/certification/handlers-3</handlerUri>
+        <ownerRef oid="00000000-0000-0000-0000-000000000002" type="UserType"/>
         <scopeDefinition xsi:type="AccessCertificationAssignmentReviewScopeType">
             <objectType>UserType</objectType>
+            <searchFilter>
+                <q:or>
+                    <q:ref>
+                        <q:path>assignment/targetRef</q:path>
+                        <q:value oid="8a1b0000-0000-4000-a000-000000000104" type="RoleType"/>
+                    </q:ref>
+                    <q:ref>
+                        <q:path>assignment/targetRef</q:path>
+                        <q:value oid="8a1b0000-0000-4000-a000-000000000105" type="RoleType"/>
+                    </q:ref>
+                </q:or>
+            </searchFilter>
             <includeAssignments>true</includeAssignments>
             <includeInducements>false</includeInducements>
-            <includeResources>false</includeResources>
             <includeRoles>true</includeRoles>
             <includeOrgs>false</includeOrgs>
+            <includeResources>false</includeResources>
             <includeServices>false</includeServices>
             <relation>default</relation>
         </scopeDefinition>
+        <remediationDefinition>
+            <style>automated</style>
+        </remediationDefinition>
         <stageDefinition>
             <number>1</number>
-            <name>Revue par le manager / IAM admin</name>
+            <name>Revue par le manager (ou IAM admin)</name>
             <duration>P14D</duration>
             <reviewerSpecification>
+                <useObjectManager>
+                    <allowSelf>false</allowSelf>
+                </useObjectManager>
                 <defaultReviewerRef oid="00000000-0000-0000-0000-000000000002" type="UserType"/>
             </reviewerSpecification>
         </stageDefinition>

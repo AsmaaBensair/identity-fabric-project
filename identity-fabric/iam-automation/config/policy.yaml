@@ -17,6 +17,7 @@ break_glass_users: [breakglass]
 sod_conflicts:
   - [finance-user, it-admin]
   - [finance-user, iam-admin]
+  - [it-admin, iam-admin]      # administrer les systèmes != administrer les identités
 
 dormant:
   days: 90                # aucun login depuis N jours  -> finding + suspension

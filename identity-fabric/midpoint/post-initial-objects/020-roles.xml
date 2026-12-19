@@ -1,7 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Catalogue de rôles métier midPoint -> groupes LDAP -> rôles Keycloak.
-  Les rôles privilégiés (it-admin, iam-admin) exigent une approbation et sont soumis à des règles SoD.
+  Catalogue de rôles métier midPoint -> groupes LDAP -> rôles Keycloak.   (midPoint 4.8.x)
+
+  MATRICE SoD (exclusions mutuelles, enforcement) - alignée sur iam-automation/config/policy.yaml :
+      Finance User   <->  IT Administrator      (opérer la finance  vs  pouvoir modifier les systèmes/traces)
+      Finance User   <->  IAM Administrator     (opérer la finance  vs  pouvoir s'attribuer des droits)
+      IT Administrator <-> IAM Administrator    (administrer les systèmes vs administrer les identités)
+
+  APPROBATION (maker / checker) : IT Administrator et IAM Administrator ne s'obtiennent qu'après
+  validation par un membre du rôle "IAM Approver" (aucun approbateur => demande rejetée).
+
+  Les identifiants (OID) 101-105 sont inchangés ; 106 (IAM Approver) est nouveau.
 -->
 <objects xmlns="http://midpoint.evolveum.com/xml/ns/public/common/common-3"
          xmlns:c="http://midpoint.evolveum.com/xml/ns/public/common/common-3"
@@ -14,7 +23,6 @@
         <name>Employee</name>
         <description>Birthright : groupe LDAP "employees" (-> rôle Keycloak employees)</description>
         <displayName>Employee</displayName>
-        <riskLevel>low</riskLevel>
         <inducement>
             <construction>
                 <resourceRef oid="8a1b0000-0000-4000-a000-000000000001" type="ResourceType"/>
@@ -31,22 +39,51 @@
                                         <q:value>employees</q:value>
                                     </q:equal>
                                 </filter>
-                                <kind>entitlement</kind>
-                                <intent>ldapGroup</intent>
-                                <objectClass>ri:groupOfNames</objectClass>
                             </associationTargetSearch>
                         </expression>
                     </outbound>
                 </association>
             </construction>
         </inducement>
+        <riskLevel>low</riskLevel>
     </role>
 
     <!-- ========== Finance ========== -->
     <role oid="8a1b0000-0000-4000-a000-000000000102">
         <name>Finance User</name>
+        <description>Accès aux applications financières. SoD : incompatible avec IT Administrator et IAM Administrator.</description>
         <displayName>Finance User</displayName>
-        <riskLevel>medium</riskLevel>
+
+        <assignment id="1">
+            <policyRule>
+                <name>sod-finance-vs-it-admin</name>
+                <policyConstraints>
+                    <exclusion>
+                        <name>sod-finance-vs-it-admin</name>
+                        <targetRef oid="8a1b0000-0000-4000-a000-000000000104" type="RoleType"/>
+                    </exclusion>
+                </policyConstraints>
+                <policyActions>
+                    <enforcement/>
+                </policyActions>
+            </policyRule>
+        </assignment>
+
+        <assignment id="2">
+            <policyRule>
+                <name>sod-finance-vs-iam-admin</name>
+                <policyConstraints>
+                    <exclusion>
+                        <name>sod-finance-vs-iam-admin</name>
+                        <targetRef oid="8a1b0000-0000-4000-a000-000000000105" type="RoleType"/>
+                    </exclusion>
+                </policyConstraints>
+                <policyActions>
+                    <enforcement/>
+                </policyActions>
+            </policyRule>
+        </assignment>
+
         <inducement>
             <construction>
                 <resourceRef oid="8a1b0000-0000-4000-a000-000000000001" type="ResourceType"/>
@@ -60,36 +97,21 @@
                                 <filter>
                                     <q:equal><q:path>attributes/ri:cn</q:path><q:value>finance-user</q:value></q:equal>
                                 </filter>
-                                <kind>entitlement</kind>
-                                <intent>ldapGroup</intent>
-                                <objectClass>ri:groupOfNames</objectClass>
                             </associationTargetSearch>
                         </expression>
                     </outbound>
                 </association>
             </construction>
         </inducement>
-        <!-- SoD : Finance et IT Administrator sont incompatibles -->
-        <assignment id="1">
-            <policyRule>
-                <name>sod-finance-vs-it-admin</name>
-                <policyConstraints>
-                    <exclusion>
-                        <targetRef oid="8a1b0000-0000-4000-a000-000000000104" type="RoleType"/>
-                    </exclusion>
-                </policyConstraints>
-                <policyActions>
-                    <enforcement/>
-                </policyActions>
-            </policyRule>
-        </assignment>
+        <requestable>true</requestable>
+        <riskLevel>medium</riskLevel>
     </role>
 
     <!-- ========== IT Operations (non privilégié) ========== -->
     <role oid="8a1b0000-0000-4000-a000-000000000103">
         <name>IT Operations</name>
+        <description>Exploitation IT (non privilégié).</description>
         <displayName>IT Operations</displayName>
-        <riskLevel>medium</riskLevel>
         <inducement>
             <construction>
                 <resourceRef oid="8a1b0000-0000-4000-a000-000000000001" type="ResourceType"/>
@@ -103,23 +125,76 @@
                                 <filter>
                                     <q:equal><q:path>attributes/ri:cn</q:path><q:value>it-ops</q:value></q:equal>
                                 </filter>
-                                <kind>entitlement</kind>
-                                <intent>ldapGroup</intent>
-                                <objectClass>ri:groupOfNames</objectClass>
                             </associationTargetSearch>
                         </expression>
                     </outbound>
                 </association>
             </construction>
         </inducement>
+        <requestable>true</requestable>
+        <riskLevel>medium</riskLevel>
     </role>
 
-    <!-- ========== IT Administrator (PRIVILÉGIÉ, approbation requise) ========== -->
+    <!-- ========== IT Administrator (PRIVILÉGIÉ : SoD + approbation) ========== -->
     <role oid="8a1b0000-0000-4000-a000-000000000104">
         <name>IT Administrator</name>
+        <description>Rôle privilégié. SoD : incompatible avec Finance User et IAM Administrator. Approbation requise.</description>
         <displayName>IT Administrator (privileged)</displayName>
-        <riskLevel>high</riskLevel>
-        <requestable>true</requestable>
+
+        <assignment id="1">
+            <policyRule>
+                <name>sod-it-admin-vs-finance</name>
+                <policyConstraints>
+                    <exclusion>
+                        <name>sod-it-admin-vs-finance</name>
+                        <targetRef oid="8a1b0000-0000-4000-a000-000000000102" type="RoleType"/>
+                    </exclusion>
+                </policyConstraints>
+                <policyActions>
+                    <enforcement/>
+                </policyActions>
+            </policyRule>
+        </assignment>
+
+        <assignment id="2">
+            <policyRule>
+                <name>sod-it-admin-vs-iam-admin</name>
+                <policyConstraints>
+                    <exclusion>
+                        <name>sod-it-admin-vs-iam-admin</name>
+                        <targetRef oid="8a1b0000-0000-4000-a000-000000000105" type="RoleType"/>
+                    </exclusion>
+                </policyConstraints>
+                <policyActions>
+                    <enforcement/>
+                </policyActions>
+            </policyRule>
+        </assignment>
+
+        <!-- Approbation (checker) : validation par un IAM Approver -->
+        <assignment id="3">
+            <policyRule>
+                <name>approval-it-admin</name>
+                <policyConstraints>
+                    <assignment>
+                        <operation>add</operation>
+                    </assignment>
+                </policyConstraints>
+                <policyActions>
+                    <approval>
+                        <approvalSchema>
+                            <stage>
+                                <name>Validation IAM Approver</name>
+                                <approverRef oid="8a1b0000-0000-4000-a000-000000000106" type="RoleType"/>
+                                <outcomeIfNoApprovers>reject</outcomeIfNoApprovers>
+                                <groupExpansion>byClaimingWorkItems</groupExpansion>
+                            </stage>
+                        </approvalSchema>
+                    </approval>
+                </policyActions>
+            </policyRule>
+        </assignment>
+
         <inducement>
             <construction>
                 <resourceRef oid="8a1b0000-0000-4000-a000-000000000001" type="ResourceType"/>
@@ -133,20 +208,28 @@
                                 <filter>
                                     <q:equal><q:path>attributes/ri:cn</q:path><q:value>it-admin</q:value></q:equal>
                                 </filter>
-                                <kind>entitlement</kind>
-                                <intent>ldapGroup</intent>
-                                <objectClass>ri:groupOfNames</objectClass>
                             </associationTargetSearch>
                         </expression>
                     </outbound>
                 </association>
             </construction>
         </inducement>
+        <requestable>true</requestable>
+        <riskLevel>high</riskLevel>
+    </role>
+
+    <!-- ========== IAM Administrator (PRIVILÉGIÉ : SoD + approbation) ========== -->
+    <role oid="8a1b0000-0000-4000-a000-000000000105">
+        <name>IAM Administrator</name>
+        <description>Rôle privilégié critique. SoD : incompatible avec Finance User et IT Administrator. Approbation requise.</description>
+        <displayName>IAM Administrator (privileged)</displayName>
+
         <assignment id="1">
             <policyRule>
-                <name>sod-it-admin-vs-finance</name>
+                <name>sod-iam-admin-vs-finance</name>
                 <policyConstraints>
                     <exclusion>
+                        <name>sod-iam-admin-vs-finance</name>
                         <targetRef oid="8a1b0000-0000-4000-a000-000000000102" type="RoleType"/>
                     </exclusion>
                 </policyConstraints>
@@ -155,14 +238,45 @@
                 </policyActions>
             </policyRule>
         </assignment>
-    </role>
 
-    <!-- ========== IAM Administrator (PRIVILÉGIÉ) ========== -->
-    <role oid="8a1b0000-0000-4000-a000-000000000105">
-        <name>IAM Administrator</name>
-        <displayName>IAM Administrator (privileged)</displayName>
-        <riskLevel>critical</riskLevel>
-        <requestable>true</requestable>
+        <assignment id="2">
+            <policyRule>
+                <name>sod-iam-admin-vs-it-admin</name>
+                <policyConstraints>
+                    <exclusion>
+                        <name>sod-iam-admin-vs-it-admin</name>
+                        <targetRef oid="8a1b0000-0000-4000-a000-000000000104" type="RoleType"/>
+                    </exclusion>
+                </policyConstraints>
+                <policyActions>
+                    <enforcement/>
+                </policyActions>
+            </policyRule>
+        </assignment>
+
+        <assignment id="3">
+            <policyRule>
+                <name>approval-iam-admin</name>
+                <policyConstraints>
+                    <assignment>
+                        <operation>add</operation>
+                    </assignment>
+                </policyConstraints>
+                <policyActions>
+                    <approval>
+                        <approvalSchema>
+                            <stage>
+                                <name>Validation IAM Approver</name>
+                                <approverRef oid="8a1b0000-0000-4000-a000-000000000106" type="RoleType"/>
+                                <outcomeIfNoApprovers>reject</outcomeIfNoApprovers>
+                                <groupExpansion>byClaimingWorkItems</groupExpansion>
+                            </stage>
+                        </approvalSchema>
+                    </approval>
+                </policyActions>
+            </policyRule>
+        </assignment>
+
         <inducement>
             <construction>
                 <resourceRef oid="8a1b0000-0000-4000-a000-000000000001" type="ResourceType"/>
@@ -176,14 +290,23 @@
                                 <filter>
                                     <q:equal><q:path>attributes/ri:cn</q:path><q:value>iam-admin</q:value></q:equal>
                                 </filter>
-                                <kind>entitlement</kind>
-                                <intent>ldapGroup</intent>
-                                <objectClass>ri:groupOfNames</objectClass>
                             </associationTargetSearch>
                         </expression>
                     </outbound>
                 </association>
             </construction>
         </inducement>
+        <requestable>true</requestable>
+        <riskLevel>critical</riskLevel>
+    </role>
+
+    <!-- ========== IAM Approver : rôle midPoint uniquement (aucun groupe LDAP) ==========
+         Les membres de ce rôle reçoivent les demandes d'approbation des rôles privilégiés.
+         À assigner (via l'interface) à "administrator" et à carol.benali. -->
+    <role oid="8a1b0000-0000-4000-a000-000000000106">
+        <name>IAM Approver</name>
+        <description>Approbateur des demandes d'accès privilégié (maker/checker). Aucun droit dans LDAP.</description>
+        <displayName>IAM Approver</displayName>
+        <riskLevel>high</riskLevel>
     </role>
 </objects>

@@ -39,7 +39,7 @@ def init_db(path):
                     ("fabric", "Déploiement MFA", "active", "carol.benali", now - 25 * _DAY),
                     ("fabric", "Revue des accès T4", "planned", "carol.benali", now - 5 * _DAY),
                     ("acme", "Portail fournisseurs ACME", "active", "alice.acme", now - 30 * _DAY),
-                    ("acme", "Intégration ERP ACME", "planned", "alice.acme", now - 8 * _DAY),
+                    ("acme", "Intégration ERP ACME", "planned", "", now - 8 * _DAY),
                     ("globex", "Interconnexion Globex", "active", "alice.globex", now - 12 * _DAY),
                 ])
             con.executemany(
